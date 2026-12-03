@@ -13,7 +13,7 @@ import { checkDatabase, createPool } from '../db/pool.ts';
 import { createBlobStore, type BlobStore } from '../storage/index.ts';
 import { TransferReaper } from '../transfers/reaper.ts';
 import { TransferService, type ServiceResult } from '../transfers/service.ts';
-import { RateLimiter } from './limits.ts';
+import { createLayeredRateLimiters, RateLimiter, type LayeredRateLimiters } from './limits.ts';
 import {
 	CompleteTransferRequestSchema,
 	ConfirmChunkRequestSchema,
@@ -106,6 +106,7 @@ export interface Runtime {
 	readonly checks: Record<string, HealthCheck>;
 	readonly api: ApiRouter;
 	readonly rateLimiter: RateLimiter;
+	readonly layeredLimiters: LayeredRateLimiters;
 	start(): Promise<void>;
 	close(): Promise<void>;
 }
@@ -202,6 +203,20 @@ export function createRuntime(
 			Number.isFinite(rateLimitWindowMs) && rateLimitWindowMs > 0 ? rateLimitWindowMs : 60_000,
 		now
 	});
+	const layeredLimiters = createLayeredRateLimiters(env, now);
+
+	function checkLayerLimit(limiter: RateLimiter, networkHash: string): ApiJsonResponse | null {
+		const res = limiter.take(networkHash);
+		if (res.allowed) return null;
+		return {
+			status: 429,
+			headers: { 'retry-after': String(res.retryAfterSeconds) },
+			body: {
+				code: 'rate_limited',
+				message: 'Too many requests for this action; please retry shortly.'
+			} satisfies ApiError
+		};
+	}
 
 	const api: ApiRouter = async (req): Promise<ApiResponse> => {
 		const method = req.method.toUpperCase();
@@ -242,11 +257,13 @@ export function createRuntime(
 				if (method !== 'POST') {
 					return methodNotAllowed('POST', '/api/transfers');
 				}
+				const networkHash = site.network(req.peer, req.headers['x-forwarded-for']);
+				const limited = checkLayerLimit(layeredLimiters.create, networkHash);
+				if (limited) return limited;
 				const json = parseJsonBody(req.rawBody);
 				if (!json.ok) return json.res;
 				const parsed = validate(CreateTransferRequestSchema, json.value);
 				if (!parsed.ok) return { status: parsed.status, body: parsed.error };
-				const networkHash = site.network(req.peer, req.headers['x-forwarded-for']);
 				return fromServiceResult(
 					await transferService.createTransfer(parsed.data, { networkHash })
 				);
@@ -292,6 +309,9 @@ export function createRuntime(
 					if (method !== 'GET' && method !== 'HEAD') {
 						return methodNotAllowed('GET, HEAD', req.path);
 					}
+					const networkHash = site.network(req.peer, req.headers['x-forwarded-for']);
+					const limited = checkLayerLimit(layeredLimiters.auth, networkHash);
+					if (limited) return limited;
 					const authHeader = headerValue(req.headers, 'x-fileferry-auth');
 					return fromServiceResult(await transferService.getMeta(transferId, authHeader));
 				}
@@ -299,6 +319,9 @@ export function createRuntime(
 					if (method !== 'POST') {
 						return methodNotAllowed('POST', req.path);
 					}
+					const networkHash = site.network(req.peer, req.headers['x-forwarded-for']);
+					const limited = checkLayerLimit(layeredLimiters.claim, networkHash);
+					if (limited) return limited;
 					const authHeader = headerValue(req.headers, 'x-fileferry-auth');
 					return fromServiceResult(await transferService.claimTransfer(transferId, authHeader));
 				}
@@ -317,12 +340,18 @@ export function createRuntime(
 				const transferId = chunkMatch[1]!;
 				const chunkIndex = Number(chunkMatch[2]!);
 				if (method === 'PUT') {
+					const networkHash = site.network(req.peer, req.headers['x-forwarded-for']);
+					const limited = checkLayerLimit(layeredLimiters.chunks, networkHash);
+					if (limited) return limited;
 					const ownerToken = headerValue(req.headers, 'x-fileferry-owner');
 					return fromServiceResult(
 						await transferService.uploadChunk(transferId, chunkIndex, ownerToken, req.rawBody)
 					);
 				}
 				if (method === 'GET' || method === 'HEAD') {
+					const networkHash = site.network(req.peer, req.headers['x-forwarded-for']);
+					const limited = checkLayerLimit(layeredLimiters.chunks, networkHash);
+					if (limited) return limited;
 					const leaseHeader = headerValue(req.headers, 'x-fileferry-lease');
 					const streamResult = await transferService.getChunkStream(
 						transferId,
@@ -356,6 +385,9 @@ export function createRuntime(
 				if (method !== 'POST') {
 					return methodNotAllowed('POST', req.path);
 				}
+				const networkHash = site.network(req.peer, req.headers['x-forwarded-for']);
+				const limited = checkLayerLimit(layeredLimiters.chunks, networkHash);
+				if (limited) return limited;
 				if (chunkAction === 'download-url') {
 					const leaseHeader = headerValue(req.headers, 'x-fileferry-lease');
 					return fromServiceResult(
@@ -397,6 +429,7 @@ export function createRuntime(
 		checks,
 		api,
 		rateLimiter,
+		layeredLimiters,
 		async start(): Promise<void> {
 			if (candidate) return;
 			if (reaper) await reaper.start();

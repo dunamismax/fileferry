@@ -47,6 +47,7 @@ import {
 	type BlobStore
 } from '../storage/blob-store.ts';
 import { issueLeaseToken, verifyLeaseToken } from './leases.ts';
+import { checkAnonymousQuota } from './quotas.ts';
 
 export const OWNER_TOKEN_HASH_PREFIX = 'fileferry-v1-owner:';
 export const MAX_AUTH_FAILURES = 10;
@@ -225,10 +226,25 @@ export class TransferService {
 			}
 		}
 
+		const now = this.#now();
+
+		// Enforce per-network anonymous daily transfer & active-byte quotas (P2.4).
+		if (!ctx.ownerUserId) {
+			const quota = await checkAnonymousQuota(
+				this.db,
+				ctx.networkHash,
+				input.totalCiphertextBytes,
+				this.site.anonymousQuotas,
+				now
+			);
+			if (!quota.ok) {
+				return quota;
+			}
+		}
+
 		const transferId = encodeBase64Url(randomBytes(16));
 		const ownerToken = encodeBase64Url(randomBytes(32));
 		const ownerTokenHash = hashOwnerToken(ownerToken);
-		const now = this.#now();
 		const expiresAt = new Date(now.getTime() + input.retentionSeconds * 1000);
 
 		await this.db.insert(transfers).values({

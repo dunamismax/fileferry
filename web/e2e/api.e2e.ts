@@ -364,3 +364,166 @@ test('supports atomic claim -> streaming chunk download -> decrypt -> ack -> bur
 	});
 	expect([401, 410]).toContain(afterAck.status());
 });
+
+test('serves zero-oracle leak-free /d/[id] HTML and never burns on social/bot previews', async ({
+	request,
+	server
+}) => {
+	test.skip(!process.env.FILEFERRY_TEST_DATABASE_URL, 'requires FILEFERRY_TEST_DATABASE_URL');
+
+	// Create and complete a burn-after-1 transfer.
+	const chunkSize = 64;
+	const plain = new Uint8Array(16).fill(0x7a);
+	const createRes = await request.post('/api/transfers', {
+		headers: { origin: server.url },
+		data: {
+			chunkSize,
+			chunkCount: 1,
+			totalCiphertextBytes: 32,
+			retentionSeconds: 3600,
+			maxDownloads: 1,
+			requiresPassphrase: false
+		}
+	});
+	expect(createRes.status()).toBe(201);
+	const { transferId, ownerToken } = (await createRes.json()) as {
+		transferId: string;
+		ownerToken: string;
+	};
+
+	const masterSecret = new Uint8Array(randomBytes(32));
+	const encKeys = await deriveTransferKeys({ masterSecret, transferId, usage: 'encrypt' });
+	const ct = await encryptChunk({
+		keys: encKeys,
+		chunkIndex: 0,
+		isFinal: true,
+		plaintext: plain,
+		chunkSize
+	});
+	await request.put(`/api/transfers/${transferId}/chunks/0`, {
+		headers: {
+			origin: server.url,
+			'content-type': 'application/octet-stream',
+			'x-fileferry-owner': ownerToken
+		},
+		data: Buffer.from(ct)
+	});
+	const encM = await encryptManifest({
+		keys: encKeys,
+		manifestBytes: utf8Encode(JSON.stringify({ version: 1 }))
+	});
+	await request.post(`/api/transfers/${transferId}/complete`, {
+		headers: { origin: server.url, 'x-fileferry-owner': ownerToken },
+		data: {
+			authHash: encKeys.authHashHex,
+			encryptedManifest: encodeBase64Url(encM.encryptedManifest),
+			manifestIv: encodeBase64Url(encM.manifestIv)
+		}
+	});
+
+	// Simulate link-preview crawlers doing HEAD and GET on /d/<realId> and /d/<nonexistent>.
+	const botAgents = [
+		'Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)',
+		'Twitterbot/1.0',
+		'Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)',
+		'facebookexternalhit/1.1'
+	];
+
+	for (const ua of botAgents) {
+		const headRes = await request.head(`/d/${transferId}`, { headers: { 'user-agent': ua } });
+		expect(headRes.status()).toBe(200);
+		expect(headRes.headers()['x-robots-tag']).toBe('noindex, nofollow');
+		expect(headRes.headers()['referrer-policy']).toBe('no-referrer');
+	}
+
+	const livePage = await request.get(`/d/${transferId}`, {
+		headers: { 'user-agent': botAgents[0]! }
+	});
+	const randomPage = await request.get('/d/nonexistentRandomTransferId123', {
+		headers: { 'user-agent': botAgents[0]! }
+	});
+
+	expect(livePage.status()).toBe(200);
+	expect(randomPage.status()).toBe(200);
+	expect(livePage.headers()['x-robots-tag']).toBe('noindex, nofollow');
+	expect(livePage.headers()['referrer-policy']).toBe('no-referrer');
+	expect(randomPage.headers()['x-robots-tag']).toBe('noindex, nofollow');
+	expect(randomPage.headers()['referrer-policy']).toBe('no-referrer');
+
+	const liveHtml = await livePage.text();
+	const randomHtml = await randomPage.text();
+
+	// Zero existence oracle: both pages emit identical leak-free HTML and generic OpenGraph tags.
+	expect(liveHtml).toContain('<meta name="robots" content="noindex, nofollow"');
+	expect(liveHtml).toContain(
+		'<meta property="og:title" content="Encrypted file via FileFerry — End-to-end encrypted transfer"'
+	);
+	expect(liveHtml).toBe(randomHtml);
+
+	// Bot visits must NOT have burned or decremented the burn-after-1 transfer!
+	const metaRes = await request.get(`/api/transfers/${transferId}/meta`, {
+		headers: { 'x-fileferry-auth': encKeys.authProofBase64Url }
+	});
+	expect(metaRes.status()).toBe(200);
+	expect(await metaRes.json()).toMatchObject({
+		downloadsUsed: 0,
+		downloadsRemaining: 1
+	});
+
+	// Burn it and confirm /d/<burnedId> STILL returns the exact same zero-oracle HTML.
+	await request.delete(`/api/transfers/${transferId}`, {
+		headers: { origin: server.url, 'x-fileferry-owner': ownerToken }
+	});
+	const burnedPage = await request.get(`/d/${transferId}`);
+	expect(burnedPage.status()).toBe(200);
+	expect(await burnedPage.text()).toBe(randomHtml);
+});
+
+// eslint-disable-next-line no-empty-pattern
+test('enforces layered create rate limit per network hash', async ({}, testInfo) => {
+	test.skip(!process.env.FILEFERRY_TEST_DATABASE_URL, 'requires FILEFERRY_TEST_DATABASE_URL');
+
+	const port = sparePort(testInfo.parallelIndex) + 30;
+	const limited = new SiteServer(port, {
+		databaseUrl: process.env.FILEFERRY_TEST_DATABASE_URL,
+		env: {
+			FILEFERRY_RL_CREATE_MAX: '2',
+			FILEFERRY_RL_CREATE_WINDOW_MS: '60000'
+		}
+	});
+	await limited.start();
+	try {
+		const payload = JSON.stringify({
+			chunkSize: 64,
+			chunkCount: 1,
+			totalCiphertextBytes: 32,
+			retentionSeconds: 3600,
+			maxDownloads: 1,
+			requiresPassphrase: false
+		});
+		const headers = {
+			origin: limited.url,
+			'content-type': 'application/json',
+			'x-forwarded-for': '203.0.113.42'
+		};
+
+		expect(
+			(await fetch(`${limited.url}/api/transfers`, { method: 'POST', headers, body: payload }))
+				.status
+		).toBe(201);
+		expect(
+			(await fetch(`${limited.url}/api/transfers`, { method: 'POST', headers, body: payload }))
+				.status
+		).toBe(201);
+
+		const third = await fetch(`${limited.url}/api/transfers`, {
+			method: 'POST',
+			headers,
+			body: payload
+		});
+		expect(third.status).toBe(429);
+		expect(Number(third.headers.get('retry-after'))).toBeGreaterThan(0);
+	} finally {
+		await limited.stop();
+	}
+});

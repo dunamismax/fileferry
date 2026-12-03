@@ -17,6 +17,7 @@ import type {
 	TierLimits
 } from '../../protocol-v1.ts';
 import { hashNetwork, networkOf } from '../network.ts';
+import type { AnonymousQuotaConfig } from '../transfers/quotas.ts';
 import { parseAllowedOrigins } from './origin.ts';
 import { PROTOCOL_VERSION } from './protocol.ts';
 
@@ -110,6 +111,7 @@ export class Site {
 	readonly billingEnabled: boolean;
 	readonly freeLimits: TierLimits;
 	readonly proLimits: TierLimits | null;
+	readonly anonymousQuotas: AnonymousQuotaConfig;
 	readonly #secret: Buffer;
 
 	constructor(env: Record<string, string | undefined> = process.env, options: SiteOptions = {}) {
@@ -174,6 +176,18 @@ export class Site {
 			maxTransferBytes
 		};
 		this.proLimits = this.mode === 'hosted' ? { ...DEFAULT_PRO_LIMITS } : null;
+		this.anonymousQuotas = {
+			dailyTransfers: parseNullablePositiveInt(
+				env.FILEFERRY_ANON_DAILY_TRANSFERS,
+				this.mode === 'hosted' ? 25 : null,
+				'FILEFERRY_ANON_DAILY_TRANSFERS'
+			),
+			activeBytes: parseNullablePositiveInt(
+				env.FILEFERRY_ANON_ACTIVE_BYTES,
+				this.mode === 'hosted' ? 10 * GIB : null,
+				'FILEFERRY_ANON_ACTIVE_BYTES'
+			)
+		};
 	}
 
 	/** Hash the client's IPv4 or IPv6 /64 network bucket using the site secret. */

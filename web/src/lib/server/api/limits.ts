@@ -103,3 +103,53 @@ export class RateLimiter {
 		}
 	}
 }
+
+export interface LayeredRateLimiters {
+	/** Transfer creation (`POST /api/transfers`). */
+	readonly create: RateLimiter;
+	/** Chunk upload/confirm/presign/download (`PUT/GET /api/transfers/:id/chunks/:index`). */
+	readonly chunks: RateLimiter;
+	/** `K_auth` metadata checks (`GET /api/transfers/:id/meta`). */
+	readonly auth: RateLimiter;
+	/** Atomic download lease claims (`POST /api/transfers/:id/claim`). */
+	readonly claim: RateLimiter;
+}
+
+function envPositiveInt(
+	env: Record<string, string | undefined>,
+	key: string,
+	fallback: number
+): number {
+	const raw = env[key];
+	if (!raw) return fallback;
+	const n = Number(raw);
+	return Number.isSafeInteger(n) && n > 0 ? n : fallback;
+}
+
+export function createLayeredRateLimiters(
+	env: Record<string, string | undefined> = process.env,
+	now: () => number = () => Date.now()
+): LayeredRateLimiters {
+	return {
+		create: new RateLimiter({
+			max: envPositiveInt(env, 'FILEFERRY_RL_CREATE_MAX', 20),
+			windowMs: envPositiveInt(env, 'FILEFERRY_RL_CREATE_WINDOW_MS', 3_600_000),
+			now
+		}),
+		chunks: new RateLimiter({
+			max: envPositiveInt(env, 'FILEFERRY_RL_CHUNK_MAX', 600),
+			windowMs: envPositiveInt(env, 'FILEFERRY_RL_CHUNK_WINDOW_MS', 60_000),
+			now
+		}),
+		auth: new RateLimiter({
+			max: envPositiveInt(env, 'FILEFERRY_RL_AUTH_MAX', 30),
+			windowMs: envPositiveInt(env, 'FILEFERRY_RL_AUTH_WINDOW_MS', 60_000),
+			now
+		}),
+		claim: new RateLimiter({
+			max: envPositiveInt(env, 'FILEFERRY_RL_CLAIM_MAX', 20),
+			windowMs: envPositiveInt(env, 'FILEFERRY_RL_CLAIM_WINDOW_MS', 60_000),
+			now
+		})
+	};
+}

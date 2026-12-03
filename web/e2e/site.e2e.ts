@@ -63,7 +63,6 @@ test('returns 503 on /healthz when DATABASE_URL is unreachable', async ({}, test
 
 test('serves / with strict CSP, security headers, immutable assets, zero overflow, and WCAG 2.2 AA', async ({
 	page,
-	request,
 	cspViolations
 }) => {
 	const pageErrors: string[] = [];
@@ -106,17 +105,27 @@ test('serves / with strict CSP, security headers, immutable assets, zero overflo
 		expect(cacheControl).toContain('immutable');
 	}
 
-	// Verify /d/* sets noindex and no-referrer even on 404/dynamic paths.
-	const dlRes = await request.get('/d/example');
-	expect(dlRes.headers()['x-robots-tag']).toBe('noindex, nofollow');
-	expect(dlRes.headers()['referrer-policy']).toBe('no-referrer');
-
 	await noOverflow(page);
 
 	const axe = await new AxeBuilder({ page })
 		.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
 		.analyze();
 	expect(axe.violations).toEqual([]);
+
+	// Verify /d/* renders leak-free HTML with noindex, no-referrer, strict CSP, and zero axe violations.
+	const dlRes = await page.goto('/d/example');
+	expect(dlRes).not.toBeNull();
+	expect(dlRes!.status()).toBe(200);
+	expect(dlRes!.headers()['x-robots-tag']).toBe('noindex, nofollow');
+	expect(dlRes!.headers()['referrer-policy']).toBe('no-referrer');
+	const dlCsp = dlRes!.headers()['content-security-policy'] ?? '';
+	expect(dlCsp).toContain("script-src 'self'");
+	expect(dlCsp).not.toContain('unsafe-inline');
+	await noOverflow(page);
+	const dlAxe = await new AxeBuilder({ page })
+		.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+		.analyze();
+	expect(dlAxe.violations).toEqual([]);
 
 	expect(cspViolations).toEqual([]);
 	expect(pageErrors).toEqual([]);
