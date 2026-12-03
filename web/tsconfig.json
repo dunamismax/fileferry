@@ -1,0 +1,19 @@
+{
+	"extends": "$app/tsconfig",
+	"compilerOptions": {
+		"strict": true,
+		"types": ["$app/types", "node"]
+	},
+	"include": [
+		"server",
+		"src",
+		"scripts/**/*.ts",
+		"vite.config.ts",
+		"vite.server.config.ts",
+		"prettier.config.js",
+		"eslint.config.js",
+		"playwright.config.ts",
+		"e2e"
+	],
+	"exclude": ["src/service-worker"]
+}

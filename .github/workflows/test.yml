@@ -1,0 +1,119 @@
+name: Test
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      quick: ${{ steps.diff.outputs.quick }}
+      e2e: ${{ steps.diff.outputs.e2e }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - id: diff
+        run: scripts/ci-changes.sh "$BASE" "$GITHUB_SHA" | tee -a "$GITHUB_OUTPUT"
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+
+  quick:
+    needs: changes
+    if: needs.changes.outputs.quick == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: fileferry
+          POSTGRES_PASSWORD: fileferry
+          POSTGRES_DB: fileferry_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U fileferry -d fileferry_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      FILEFERRY_TEST_DATABASE_URL: postgresql://fileferry:fileferry@localhost:5432/fileferry_test
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: web/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: web/.node-version
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: shellcheck and CI path filter
+        working-directory: .
+        shell: bash
+        run: |
+          shopt -s nullglob
+          scripts_list=(scripts/*.sh deploy/*.sh deploy/docker/*.sh)
+          shellcheck -S warning "${scripts_list[@]}"
+          scripts/ci-changes.test.sh
+      - run: pnpm check
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm build
+
+  e2e:
+    needs: changes
+    if: needs.changes.outputs.e2e == 'true'
+    name: e2e (${{ matrix.browser }})
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: fileferry
+          POSTGRES_PASSWORD: fileferry
+          POSTGRES_DB: fileferry_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U fileferry -d fileferry_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      FILEFERRY_TEST_DATABASE_URL: postgresql://fileferry:fileferry@localhost:5432/fileferry_test
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: web/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: web/.node-version
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
+      - run: pnpm e2e --project ${{ matrix.browser }} --project ${{ matrix.browser }}-phone
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-${{ matrix.browser }}
+          path: |
+            web/playwright-report/
+            web/test-results/
+          retention-days: 7

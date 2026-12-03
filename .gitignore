@@ -1,0 +1,23 @@
+# Build, test, and runtime outputs
+artifacts/
+.env
+.env.*
+!.env.example
+*.db-blobs/
+.DS_Store
+
+# Web app build and cache outputs
+web/node_modules/
+web/.svelte-kit/
+web/build/
+web/playwright-report/
+web/test-results*/
+web/coverage/
+
+# CLI build outputs
+cli/node_modules/
+cli/dist/
+
+# Docker local state
+deploy/docker/.env
+deploy/docker/blobs/

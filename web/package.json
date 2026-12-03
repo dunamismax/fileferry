@@ -1,0 +1,59 @@
+{
+	"name": "fileferry-web",
+	"version": "0.1.0",
+	"description": "Zero-knowledge, end-to-end encrypted ephemeral file transfer web app and API server",
+	"license": "MIT",
+	"private": true,
+	"type": "module",
+	"engines": {
+		"node": "26.13.1"
+	},
+	"packageManager": "pnpm@12.18.0",
+	"imports": {
+		"#lib/*": "./src/lib/*"
+	},
+	"scripts": {
+		"dev": "vite dev",
+		"build": "vite build && vite build --config vite.server.config.ts && node scripts/check-inline-code.js",
+		"start": "node build/start.js",
+		"preview": "vite preview",
+		"prepare": "svelte-kit sync || echo ''",
+		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+		"lint": "prettier --check . && eslint .",
+		"format": "prettier --write .",
+		"test": "vitest --run",
+		"test:watch": "vitest",
+		"e2e": "playwright test",
+		"db:generate": "drizzle-kit generate",
+		"db:migrate": "node scripts/db-migrate.ts"
+	},
+	"devDependencies": {
+		"@axe-core/playwright": "4.14.1",
+		"@eslint/js": "10.0.1",
+		"@playwright/test": "1.65.1",
+		"@sveltejs/adapter-node": "6.0.5",
+		"@sveltejs/kit": "3.4.0",
+		"@sveltejs/vite-plugin-svelte": "7.3.1",
+		"@tailwindcss/vite": "4.3.5",
+		"@types/node": "26.6.6",
+		"@types/pg": "8.23.1",
+		"drizzle-kit": "0.31.11",
+		"drizzle-orm": "0.45.4",
+		"eslint": "10.15.0",
+		"eslint-config-prettier": "10.1.8",
+		"eslint-plugin-svelte": "3.24.1",
+		"globals": "17.14.0",
+		"pg": "8.23.1",
+		"prettier": "3.10.1",
+		"prettier-plugin-svelte": "4.2.0",
+		"svelte": "5.58.1",
+		"svelte-check": "4.7.8",
+		"tailwindcss": "4.3.5",
+		"typescript": "6.0.3",
+		"typescript-eslint": "8.73.0",
+		"uqr": "0.1.3",
+		"valibot": "1.5.0",
+		"vite": "8.3.8",
+		"vitest": "5.1.1"
+	}
+}

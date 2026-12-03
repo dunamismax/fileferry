@@ -1,0 +1,63 @@
+@import 'tailwindcss' source(none);
+
+@source './routes';
+@source './lib/**/*.svelte';
+
+@layer base {
+	:root {
+		color-scheme: dark;
+	}
+
+	* {
+		box-sizing: border-box;
+	}
+
+	html {
+		background: #0b1016;
+		color: #e9eff5;
+		-webkit-text-size-adjust: 100%;
+		text-size-adjust: 100%;
+	}
+
+	body {
+		margin: 0;
+		background: #0b1016;
+		color: #e9eff5;
+		font-family:
+			system-ui,
+			-apple-system,
+			BlinkMacSystemFont,
+			'Segoe UI',
+			sans-serif;
+		line-height: 1.5;
+		min-height: 100svh;
+		font-variant-numeric: tabular-nums;
+	}
+
+	:focus-visible {
+		outline: 2px solid #2dd4bf;
+		outline-offset: 2px;
+	}
+
+	/* SvelteKit's route announcer, hidden without an inline style attribute. */
+	#svelte-announcer {
+		position: absolute;
+		left: 0;
+		top: 0;
+		clip-path: inset(50%);
+		overflow: hidden;
+		white-space: nowrap;
+		width: 1px;
+		height: 1px;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		*,
+		*::before,
+		*::after {
+			animation-duration: 0.01ms !important;
+			animation-iteration-count: 1 !important;
+			transition-duration: 0.01ms !important;
+		}
+	}
+}
