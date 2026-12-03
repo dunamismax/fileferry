@@ -1,4 +1,8 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test as base, expect, type Page } from '@playwright/test';
+import { testDatabaseUrl } from '../src/lib/server/db/testing.ts';
 import { SiteServer } from './server.ts';
 
 /** Records Content-Security-Policy violations so every page test asserts zero violations. */
@@ -23,10 +27,19 @@ export const test = withCsp.extend<object, { server: SiteServer }>({
 	server: [
 		// eslint-disable-next-line no-empty-pattern
 		async ({}, use, workerInfo) => {
-			const server = new SiteServer(9100 + workerInfo.parallelIndex);
+			const blobDir = mkdtempSync(join(tmpdir(), `fileferry-e2e-w${workerInfo.parallelIndex}-`));
+			const databaseUrl = testDatabaseUrl() ?? '';
+			const server = new SiteServer(9100 + workerInfo.parallelIndex, {
+				databaseUrl,
+				env: { FILEFERRY_BLOB_DIR: blobDir }
+			});
 			await server.start();
-			await use(server);
-			await server.stop();
+			try {
+				await use(server);
+			} finally {
+				await server.stop();
+				rmSync(blobDir, { recursive: true, force: true });
+			}
 		},
 		{ scope: 'worker', timeout: 90_000 }
 	],

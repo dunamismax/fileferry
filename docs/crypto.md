@@ -96,11 +96,11 @@ WebCrypto clients import `K_meta` and `K_data` with `extractable: false` and a s
 
 ### 4.3 Download Authorization Proof (`K_auth`)
 
-- On transfer creation (`POST /api/transfers`), the sender computes:
+- After creating an upload session (`POST /api/transfers`) and receiving the server-assigned `transferId`, the sender derives `K_auth` and computes:
   ```text
   authHash = lowercase_hex(SHA-256(UTF-8("fileferry-v1-auth-hash:") || K_auth))
   ```
-  and sends `authHash` (64 lowercase hex characters) to the server.
+  and commits `authHash` (64 lowercase hex characters) alongside `encryptedManifest` and `manifestIv` in `POST /api/transfers/:id/complete` (callers may also pre-supply `authHash` at creation if already bound).
 - To fetch encrypted metadata (`GET /api/transfers/:id/meta`) or claim a download lease (`POST /api/transfers/:id/claim`), the recipient sends header:
   ```text
   X-FileFerry-Auth: <unpadded-base64url(K_auth)>

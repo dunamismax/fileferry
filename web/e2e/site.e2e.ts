@@ -10,7 +10,13 @@ test('serves /healthz with ok status, no-store, and security headers', async ({ 
 	expect(response.headers()['x-content-type-options']).toBe('nosniff');
 	expect(response.headers()['x-frame-options']).toBe('DENY');
 	expect(response.headers()['permissions-policy']).toBe('camera=(), microphone=(), geolocation=()');
-	expect(await response.json()).toEqual({ status: 'ok', revision: null, storage: 'ok' });
+	const health = await response.json();
+	expect(health.status).toBe('ok');
+	expect(health.revision).toBeNull();
+	expect(health.storage).toBe('ok');
+	if (process.env.FILEFERRY_TEST_DATABASE_URL) {
+		expect(health.database).toBe('ok');
+	}
 });
 
 // eslint-disable-next-line no-empty-pattern

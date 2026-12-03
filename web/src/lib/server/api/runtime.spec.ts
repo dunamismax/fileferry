@@ -99,10 +99,13 @@ describe('API protocol, validation, health caching, and candidate runtime', () =
 				rawBody: Buffer.alloc(0)
 			});
 			expect(postRes.status).toBe(503);
-			expect(postRes.body).toEqual({
-				code: 'candidate_readonly',
-				message: 'Release candidate server does not accept mutations.'
-			});
+			expect(postRes.kind).not.toBe('stream');
+			if (postRes.kind !== 'stream') {
+				expect(postRes.body).toEqual({
+					code: 'candidate_readonly',
+					message: 'Release candidate server does not accept mutations.'
+				});
+			}
 		} finally {
 			await runtime.close();
 		}

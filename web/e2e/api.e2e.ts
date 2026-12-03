@@ -1,3 +1,8 @@
+import { randomBytes } from 'node:crypto';
+import { encodeBase64Url } from '../src/lib/crypto/base64url.ts';
+import { utf8Encode } from '../src/lib/crypto/constants.ts';
+import { deriveTransferKeys } from '../src/lib/crypto/hkdf.ts';
+import { encryptChunk, encryptManifest } from '../src/lib/crypto/stream.ts';
 import { expect, sparePort, test } from './fixtures.ts';
 import { SiteServer } from './server.ts';
 
@@ -102,4 +107,117 @@ test('rate limits per IPv6 /64 prefix and enforces candidate read-only mode', as
 	} finally {
 		await limited.stop();
 	}
+});
+
+test('supports full HTTP resumable transfer upload, /status, /complete, /meta, and DELETE burn', async ({
+	request,
+	server
+}) => {
+	test.skip(!process.env.FILEFERRY_TEST_DATABASE_URL, 'requires FILEFERRY_TEST_DATABASE_URL');
+
+	const chunkSize = 64;
+	const plain0 = new Uint8Array(64).fill(0x55);
+	const plain1 = new Uint8Array(12).fill(0x66);
+	const totalCiphertextBytes = 64 + 16 + (12 + 16);
+
+	const createRes = await request.post('/api/transfers', {
+		headers: { origin: server.url },
+		data: {
+			chunkSize,
+			chunkCount: 2,
+			totalCiphertextBytes,
+			retentionSeconds: 3600,
+			maxDownloads: 2,
+			requiresPassphrase: false
+		}
+	});
+	expect(createRes.status()).toBe(201);
+	const created = await createRes.json();
+	const { transferId, ownerToken } = created as { transferId: string; ownerToken: string };
+
+	const masterSecret = new Uint8Array(randomBytes(32));
+	const keys = await deriveTransferKeys({ masterSecret, transferId, usage: 'encrypt' });
+	const authHash = keys.authHashHex;
+	const kAuthHeader = keys.authProofBase64Url;
+
+	const ct0 = await encryptChunk({
+		keys,
+		chunkIndex: 0,
+		isFinal: false,
+		plaintext: plain0,
+		chunkSize
+	});
+	const ct1 = await encryptChunk({
+		keys,
+		chunkIndex: 1,
+		isFinal: true,
+		plaintext: plain1,
+		chunkSize
+	});
+
+	// Upload chunk 1 first, verify /status shows [1], then upload chunk 0.
+	const put1 = await request.put(`/api/transfers/${transferId}/chunks/1`, {
+		headers: {
+			origin: server.url,
+			'content-type': 'application/octet-stream',
+			'x-fileferry-owner': ownerToken
+		},
+		data: Buffer.from(ct1)
+	});
+	expect(put1.status()).toBe(200);
+
+	const statusRes = await request.get(`/api/transfers/${transferId}/status`, {
+		headers: { 'x-fileferry-owner': ownerToken }
+	});
+	expect(statusRes.status()).toBe(200);
+	expect((await statusRes.json()).uploadedChunkIndices).toEqual([1]);
+
+	const put0 = await request.put(`/api/transfers/${transferId}/chunks/0`, {
+		headers: {
+			origin: server.url,
+			'content-type': 'application/octet-stream',
+			'x-fileferry-owner': ownerToken
+		},
+		data: Buffer.from(ct0)
+	});
+	expect(put0.status()).toBe(200);
+
+	const encM = await encryptManifest({
+		keys,
+		manifestBytes: utf8Encode(JSON.stringify({ version: 1, files: [] }))
+	});
+	const completeRes = await request.post(`/api/transfers/${transferId}/complete`, {
+		headers: { origin: server.url, 'x-fileferry-owner': ownerToken },
+		data: {
+			authHash,
+			encryptedManifest: encodeBase64Url(encM.encryptedManifest),
+			manifestIv: encodeBase64Url(encM.manifestIv)
+		}
+	});
+	expect(completeRes.status()).toBe(200);
+
+	// /meta requires K_auth and never decrements downloadsRemaining.
+	const unauthMeta = await request.get(`/api/transfers/${transferId}/meta`);
+	expect(unauthMeta.status()).toBe(401);
+
+	const metaRes = await request.get(`/api/transfers/${transferId}/meta`, {
+		headers: { 'x-fileferry-auth': kAuthHeader }
+	});
+	expect(metaRes.status()).toBe(200);
+	expect(await metaRes.json()).toMatchObject({
+		transferId,
+		downloadsUsed: 0,
+		downloadsRemaining: 2
+	});
+
+	// Owner DELETE burns immediately -> /meta returns 410 Gone.
+	const burnRes = await request.delete(`/api/transfers/${transferId}`, {
+		headers: { origin: server.url, 'x-fileferry-owner': ownerToken }
+	});
+	expect(burnRes.status()).toBe(200);
+
+	const afterBurn = await request.get(`/api/transfers/${transferId}/meta`, {
+		headers: { 'x-fileferry-auth': kAuthHeader }
+	});
+	expect(afterBurn.status()).toBe(410);
 });

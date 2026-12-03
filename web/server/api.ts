@@ -1,8 +1,10 @@
 // Node HTTP adapter for `/api/*` mounted ahead of SvelteKit in `server/app.ts`.
-// Enforces the 64 KiB JSON body cap, strict Origin checks on unsafe methods,
-// per-network rate limiting, and uniform JSON error envelopes.
+// Enforces the 64 KiB JSON body cap (6 MiB cap on binary chunk PUTs), strict
+// Origin checks on unsafe methods, per-network rate limiting, streaming binary
+// chunk responses, and uniform JSON error envelopes.
 
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { pipeline } from 'node:stream/promises';
 import type { ApiError } from '../src/lib/protocol-v1.ts';
 import type { RateLimiter } from '../src/lib/server/api/limits.ts';
 import { originAllowed } from '../src/lib/server/api/origin.ts';
@@ -11,12 +13,17 @@ import type { Site } from '../src/lib/server/api/site.ts';
 
 /** Default JSON body size limit for `/api/*` endpoints (AGENTS.md §11). */
 export const MAX_JSON_BODY_BYTES = 64 * 1024;
+/** Hard cap for encrypted chunk PUT requests (5 MiB plaintext + 16 B tag + margin). */
+export const MAX_CHUNK_BODY_BYTES = 6 * 1024 * 1024;
+
+const CHUNK_PUT_PATH = /^\/api\/transfers\/[A-Za-z0-9_-]{1,128}\/chunks\/\d+$/;
 
 export interface ApiHandlerOptions {
 	router: ApiRouter;
 	site: Site;
 	rateLimiter?: RateLimiter;
 	maxBodyBytes?: number;
+	maxChunkBodyBytes?: number;
 }
 
 export type ApiHttpHandler = (req: IncomingMessage, res: ServerResponse) => Promise<void>;
@@ -76,7 +83,8 @@ export function createApiHttpHandler({
 	router,
 	site,
 	rateLimiter,
-	maxBodyBytes = MAX_JSON_BODY_BYTES
+	maxBodyBytes = MAX_JSON_BODY_BYTES,
+	maxChunkBodyBytes = MAX_CHUNK_BODY_BYTES
 }: ApiHandlerOptions): ApiHttpHandler {
 	return async (req, res) => {
 		const method = (req.method ?? 'GET').toUpperCase();
@@ -120,15 +128,18 @@ export function createApiHttpHandler({
 			}
 		}
 
+		const isChunkPut = method === 'PUT' && CHUNK_PUT_PATH.test(url.pathname);
+		const bodyLimit = isChunkPut ? maxChunkBodyBytes : maxBodyBytes;
+
 		let rawBody: Buffer = Buffer.alloc(0);
 		if (method !== 'GET' && method !== 'HEAD') {
 			try {
-				rawBody = await readBody(req, maxBodyBytes);
+				rawBody = await readBody(req, bodyLimit);
 			} catch (error) {
 				if (error instanceof PayloadTooLargeError) {
 					sendJson(req, res, 413, {
 						code: 'payload_too_large',
-						message: `Request body exceeds ${maxBodyBytes} bytes.`
+						message: `Request body exceeds ${bodyLimit} bytes.`
 					} satisfies ApiError);
 					return;
 				}
@@ -149,14 +160,42 @@ export function createApiHttpHandler({
 				peer,
 				rawBody
 			});
+
+			if (result.kind === 'stream') {
+				res.writeHead(result.status, {
+					'content-type': 'application/octet-stream',
+					'cache-control': 'no-store',
+					'content-length': String(result.contentLength),
+					...result.headers
+				});
+				if (method === 'HEAD') {
+					result.stream.destroy();
+					res.end();
+					return;
+				}
+				try {
+					await pipeline(result.stream, res);
+				} catch {
+					result.stream.destroy();
+					if (!res.writableEnded) {
+						res.destroy();
+					}
+				}
+				return;
+			}
+
 			sendJson(req, res, result.status, result.body, result.headers);
 		} catch (error) {
 			const name = error instanceof Error ? error.name : 'Error';
 			console.error(`API handler error (${name})`);
-			sendJson(req, res, 500, {
-				code: 'internal_error',
-				message: 'Internal server error.'
-			} satisfies ApiError);
+			if (!res.headersSent) {
+				sendJson(req, res, 500, {
+					code: 'internal_error',
+					message: 'Internal server error.'
+				} satisfies ApiError);
+			} else if (!res.writableEnded) {
+				res.destroy();
+			}
 		}
 	};
 }

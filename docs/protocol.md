@@ -25,7 +25,7 @@ Every `4xx`/`5xx` JSON API response uses the `ApiError` shape:
 }
 ```
 
-Defined `code` values: `bad_request`, `candidate_readonly`, `forbidden`, `gone`, `internal_error`, `method_not_allowed`, `not_found`, `payload_too_large`, `rate_limited`, `unauthorized`.
+Defined `code` values: `bad_request`, `candidate_readonly`, `conflict`, `forbidden`, `gone`, `internal_error`, `method_not_allowed`, `not_found`, `payload_too_large`, `rate_limited`, `unauthorized`.
 
 ## Operational and discovery endpoints
 
@@ -82,14 +82,51 @@ Returns the active server configuration (`ApiConfig`) so web, CLI, and mobile cl
 }
 ```
 
-### Upcoming transfer lifecycle endpoints (Phase 2)
+### Transfer lifecycle endpoints
 
-- `POST /api/transfers` — create upload session (`uploading`), return `transferId`, one-time `ownerToken`, and upload mode (`proxy` or presigned URLs)
-- `PUT /api/transfers/:id/chunks/:index` & `POST /api/transfers/:id/chunks/:index/confirm` — idempotent chunk upload / confirmation
-- `GET /api/transfers/:id/status` — owner-authenticated resume state
-- `POST /api/transfers/:id/complete` — finalize encrypted manifest & mark `ready`
-- `GET /api/transfers/:id/meta` — `X-FileFerry-Auth` (`K_auth`) verified metadata read (never decrements downloads)
+All transfer endpoints enforce strict schema validation (`Valibot`), constant-time token comparisons (`timingSafeEqual`), and zero plaintext metadata storage.
+
+#### `POST /api/transfers`
+
+Creates an `uploading` transfer session with a server-generated 128-bit base64url `transferId` and a one-time 256-bit base64url `ownerToken` (stored hashed as `SHA-256("fileferry-v1-owner:" || ownerToken)`). Validates tier size, chunk geometry, retention, and download caps.
+
+Request (`CreateTransferRequest`):
+- `chunkSize`: integer `1..5,242,880`
+- `chunkCount`: integer `1..100,000`
+- `totalCiphertextBytes`: exact sum of chunk ciphertext lengths (`plaintext + 16 * chunkCount`)
+- `retentionSeconds`: integer `>= 60` within active tier's `maxRetentionSeconds`
+- `maxDownloads`: positive integer within tier cap, or `null` (when tier permits unlimited downloads)
+- `requiresPassphrase`: boolean
+- `authHash`: optional 64 lowercase hex `SHA-256("fileferry-v1-auth-hash:" || K_auth)` (may instead be committed on `complete` after deriving keys from the returned `transferId`)
+
+Response (`201 Created`, `CreateTransferResponse`): returns `transferId`, `ownerToken` (shown once), `storageMode` (`proxy | direct`), `chunkSize`, `chunkCount`, `maxDownloads`, `expiresAt`, and `uploadUrls` (presigned `PUT` URLs in `direct` mode for `<= 64` chunks, else `null`).
+
+#### `PUT /api/transfers/:id/chunks/:index` (proxy mode)
+
+Owner-authenticated (`X-FileFerry-Owner`). Uploads raw ciphertext bytes (`application/octet-stream`, exact expected chunk length `<= 5 MiB + 16 B`). Idempotent for safe retries and resume. Returns `ChunkUploadResponse` (`chunkIndex`, `ciphertextBytes`, `sha256`, `uploadedChunks`, `chunkCount`).
+
+#### `POST /api/transfers/:id/chunks/:index/presign` & `POST /api/transfers/:id/chunks/:index/confirm` (direct S3 mode)
+
+Owner-authenticated (`X-FileFerry-Owner`). `presign` issues a fresh SigV4 presigned `PUT` URL bound to exact `content-length`; `confirm` verifies the uploaded object's existence and exact byte length via `BlobStore.statChunk` and idempotently records the chunk in `transfer_chunks`.
+
+#### `GET /api/transfers/:id/status`
+
+Owner-authenticated (`X-FileFerry-Owner`). Returns `TransferStatusResponse` including sorted `uploadedChunkIndices` so interrupted uploads resume cleanly from the exact missing chunks.
+
+#### `POST /api/transfers/:id/complete`
+
+Owner-authenticated (`X-FileFerry-Owner`). Verifies every chunk `0..chunkCount-1` is present and matches `totalCiphertextBytes`, validates `encryptedManifest` (base64url) + `manifestIv` (12 bytes base64url) + 64-hex `authHash`, and atomically transitions the transfer to `ready`.
+
+#### `GET /api/transfers/:id/meta`
+
+Requires `X-FileFerry-Auth: <base64url(K_auth)>` (32 bytes). Constant-time verified against `auth_hash`. Returns `TransferMetaResponse` (`encryptedManifest`, `manifestIv`, `chunkSize`, `chunkCount`, `totalCiphertextBytes`, `downloadsUsed`, `maxDownloads`, `downloadsRemaining`, `expiresAt`, `requiresPassphrase`, `storageMode`). **Never increments `downloads_used`.** Failed proofs increment `failed_auth_attempts` (`X-FileFerry-Attempts-Remaining`, plus `X-FileFerry-Passphrase-Required: 1` when passphrase-protected) and immediately burn the transfer and delete blobs on the 10th failure (`410 Gone`).
+
+#### `DELETE /api/transfers/:id`
+
+Owner-authenticated (`X-FileFerry-Owner`). Immediately transitions the transfer to `burned`, invalidates active download leases, and wipes ciphertext blobs from `BlobStore`.
+
+### Download lease endpoints (Phase 2.3)
+
 - `POST /api/transfers/:id/claim` — atomic PostgreSQL burn-after-download lease reservation
 - `GET /api/transfers/:id/chunks/:index` — lease-authenticated ciphertext chunk streaming
 - `POST /api/transfers/:id/ack` — download completion acknowledgment & immediate wipe when cap reached
-- `DELETE /api/transfers/:id` — owner early burn & immediate blob deletion

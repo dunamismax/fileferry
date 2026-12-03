@@ -1,16 +1,25 @@
 /**
- * Server runtime composition: wires site config, optional PostgreSQL pool,
- * cached 2-second `/healthz` probes, rate limiters, and the `/api/*` router.
+ * Server runtime composition: wires site config, pluggable BlobStore, optional
+ * PostgreSQL pool, TransferService, cached 2-second `/healthz` probes, rate
+ * limiters, and the `/api/*` router.
  *
  * In `candidate` mode (`FILEFERRY_CANDIDATE=1`), the runtime starts strictly
  * read-only: no reaper, no secret creation, no state mutations.
  */
+import type { Readable } from 'node:stream';
 import type pg from 'pg';
 import type { ApiError } from '../../protocol-v1.ts';
 import { checkDatabase, createPool } from '../db/pool.ts';
 import { createBlobStore, type BlobStore } from '../storage/index.ts';
+import { TransferService, type ServiceResult } from '../transfers/service.ts';
 import { RateLimiter } from './limits.ts';
+import {
+	CompleteTransferRequestSchema,
+	ConfirmChunkRequestSchema,
+	CreateTransferRequestSchema
+} from './protocol.ts';
 import { Site } from './site.ts';
+import { validate } from './validate.ts';
 
 export type HealthCheck = () => Promise<boolean>;
 
@@ -23,11 +32,22 @@ export interface ApiRequest {
 	rawBody: Buffer;
 }
 
-export interface ApiResponse {
+export interface ApiJsonResponse {
+	kind?: 'json';
 	status: number;
 	headers?: Record<string, string>;
 	body: unknown;
 }
+
+export interface ApiStreamResponse {
+	kind: 'stream';
+	status: number;
+	headers?: Record<string, string>;
+	stream: Readable;
+	contentLength: number;
+}
+
+export type ApiResponse = ApiJsonResponse | ApiStreamResponse;
 
 export type ApiRouter = (req: ApiRequest) => Promise<ApiResponse>;
 
@@ -78,6 +98,7 @@ export interface RuntimeOptions {
 export interface Runtime {
 	readonly site: Site;
 	readonly blobStore: BlobStore;
+	readonly transfers: TransferService | null;
 	readonly candidate: boolean;
 	readonly ephemeralSecret: boolean;
 	readonly checks: Record<string, HealthCheck>;
@@ -86,6 +107,64 @@ export interface Runtime {
 	start(): Promise<void>;
 	close(): Promise<void>;
 }
+
+function headerValue(
+	headers: Record<string, string | string[] | undefined>,
+	name: string
+): string | undefined {
+	const raw = headers[name] ?? headers[name.toLowerCase()];
+	return Array.isArray(raw) ? raw[0] : raw;
+}
+
+function parseJsonBody(
+	rawBody: Buffer
+): { ok: true; value: unknown } | { ok: false; res: ApiJsonResponse } {
+	if (rawBody.byteLength === 0) {
+		return {
+			ok: false,
+			res: {
+				status: 400,
+				body: { code: 'bad_request', message: 'Expected JSON request body.' } satisfies ApiError
+			}
+		};
+	}
+	try {
+		return { ok: true, value: JSON.parse(rawBody.toString('utf8')) };
+	} catch {
+		return {
+			ok: false,
+			res: {
+				status: 400,
+				body: { code: 'bad_request', message: 'Malformed JSON request body.' } satisfies ApiError
+			}
+		};
+	}
+}
+
+function fromServiceResult<T>(result: ServiceResult<T>): ApiJsonResponse {
+	if (result.ok) {
+		return { status: result.status, headers: result.headers, body: result.body };
+	}
+	return { status: result.status, headers: result.headers, body: result.error };
+}
+
+function methodNotAllowed(allow: string, path: string): ApiJsonResponse {
+	return {
+		status: 405,
+		headers: { allow },
+		body: {
+			code: 'method_not_allowed',
+			message: `Method not allowed on ${path}.`
+		} satisfies ApiError
+	};
+}
+
+const TRANSFER_ID_SEGMENT = /^\/api\/transfers\/([A-Za-z0-9_-]{1,128})$/;
+const TRANSFER_ACTION_SEGMENT =
+	/^\/api\/transfers\/([A-Za-z0-9_-]{1,128})\/(status|complete|meta)$/;
+const TRANSFER_CHUNK_SEGMENT = /^\/api\/transfers\/([A-Za-z0-9_-]{1,128})\/chunks\/(\d+)$/;
+const TRANSFER_CHUNK_ACTION_SEGMENT =
+	/^\/api\/transfers\/([A-Za-z0-9_-]{1,128})\/chunks\/(\d+)\/(confirm|presign)$/;
 
 export function createRuntime(
 	env: Record<string, string | undefined> = process.env,
@@ -98,6 +177,9 @@ export function createRuntime(
 	const site = new Site(env, { candidate });
 	const pool: pg.Pool | null = env.DATABASE_URL ? createPool(env.DATABASE_URL) : null;
 	const blobStore = options.blobStore ?? createBlobStore(env);
+	const transferService = pool
+		? new TransferService({ pool, blobStore, site, now: () => new Date(now()) })
+		: null;
 
 	const checks: Record<string, HealthCheck> = {
 		storage: cachedCheck(() => blobStore.healthCheck({ readonly: candidate }), healthCacheMs, now)
@@ -135,14 +217,117 @@ export function createRuntime(
 					body: site.config()
 				};
 			}
-			return {
-				status: 405,
-				headers: { allow: 'GET, HEAD' },
-				body: {
-					code: 'method_not_allowed',
-					message: 'Method not allowed on /api/config.'
-				} satisfies ApiError
-			};
+			return methodNotAllowed('GET, HEAD', '/api/config');
+		}
+
+		if (req.path === '/api/transfers' || req.path.startsWith('/api/transfers/')) {
+			if (!transferService) {
+				return {
+					status: 503,
+					body: {
+						code: 'internal_error',
+						message: 'Transfer storage database is not configured.'
+					} satisfies ApiError
+				};
+			}
+
+			// POST /api/transfers
+			if (req.path === '/api/transfers') {
+				if (method !== 'POST') {
+					return methodNotAllowed('POST', '/api/transfers');
+				}
+				const json = parseJsonBody(req.rawBody);
+				if (!json.ok) return json.res;
+				const parsed = validate(CreateTransferRequestSchema, json.value);
+				if (!parsed.ok) return { status: parsed.status, body: parsed.error };
+				const networkHash = site.network(req.peer, req.headers['x-forwarded-for']);
+				return fromServiceResult(
+					await transferService.createTransfer(parsed.data, { networkHash })
+				);
+			}
+
+			// DELETE /api/transfers/:id
+			const idMatch = TRANSFER_ID_SEGMENT.exec(req.path);
+			if (idMatch) {
+				const transferId = idMatch[1]!;
+				if (method !== 'DELETE') {
+					return methodNotAllowed('DELETE', req.path);
+				}
+				const ownerToken = headerValue(req.headers, 'x-fileferry-owner');
+				return fromServiceResult(await transferService.burnTransfer(transferId, ownerToken));
+			}
+
+			// GET /status, POST /complete, GET /meta
+			const actionMatch = TRANSFER_ACTION_SEGMENT.exec(req.path);
+			if (actionMatch) {
+				const transferId = actionMatch[1]!;
+				const action = actionMatch[2]!;
+				if (action === 'status') {
+					if (method !== 'GET' && method !== 'HEAD') {
+						return methodNotAllowed('GET, HEAD', req.path);
+					}
+					const ownerToken = headerValue(req.headers, 'x-fileferry-owner');
+					return fromServiceResult(await transferService.getStatus(transferId, ownerToken));
+				}
+				if (action === 'complete') {
+					if (method !== 'POST') {
+						return methodNotAllowed('POST', req.path);
+					}
+					const json = parseJsonBody(req.rawBody);
+					if (!json.ok) return json.res;
+					const parsed = validate(CompleteTransferRequestSchema, json.value);
+					if (!parsed.ok) return { status: parsed.status, body: parsed.error };
+					const ownerToken = headerValue(req.headers, 'x-fileferry-owner');
+					return fromServiceResult(
+						await transferService.completeTransfer(transferId, ownerToken, parsed.data)
+					);
+				}
+				if (action === 'meta') {
+					if (method !== 'GET' && method !== 'HEAD') {
+						return methodNotAllowed('GET, HEAD', req.path);
+					}
+					const authHeader = headerValue(req.headers, 'x-fileferry-auth');
+					return fromServiceResult(await transferService.getMeta(transferId, authHeader));
+				}
+			}
+
+			// PUT /api/transfers/:id/chunks/:index
+			const chunkMatch = TRANSFER_CHUNK_SEGMENT.exec(req.path);
+			if (chunkMatch) {
+				const transferId = chunkMatch[1]!;
+				const chunkIndex = Number(chunkMatch[2]!);
+				if (method === 'PUT') {
+					const ownerToken = headerValue(req.headers, 'x-fileferry-owner');
+					return fromServiceResult(
+						await transferService.uploadChunk(transferId, chunkIndex, ownerToken, req.rawBody)
+					);
+				}
+				return methodNotAllowed('PUT', req.path);
+			}
+
+			// POST /api/transfers/:id/chunks/:index/(confirm|presign)
+			const chunkActionMatch = TRANSFER_CHUNK_ACTION_SEGMENT.exec(req.path);
+			if (chunkActionMatch) {
+				const transferId = chunkActionMatch[1]!;
+				const chunkIndex = Number(chunkActionMatch[2]!);
+				const chunkAction = chunkActionMatch[3]!;
+				if (method !== 'POST') {
+					return methodNotAllowed('POST', req.path);
+				}
+				const ownerToken = headerValue(req.headers, 'x-fileferry-owner');
+				if (chunkAction === 'presign') {
+					return fromServiceResult(
+						await transferService.presignUploadChunk(transferId, chunkIndex, ownerToken)
+					);
+				}
+				const json = parseJsonBody(req.rawBody);
+				if (!json.ok) return json.res;
+				const parsed = validate(ConfirmChunkRequestSchema, json.value);
+				if (!parsed.ok) return { status: parsed.status, body: parsed.error };
+				return fromServiceResult(
+					await transferService.confirmChunk(transferId, chunkIndex, ownerToken, parsed.data)
+				);
+			}
 		}
 
 		return {
@@ -157,6 +342,7 @@ export function createRuntime(
 	return {
 		site,
 		blobStore,
+		transfers: transferService,
 		candidate,
 		ephemeralSecret: site.ephemeralSecret,
 		checks,
@@ -164,7 +350,7 @@ export function createRuntime(
 		rateLimiter,
 		async start(): Promise<void> {
 			if (candidate) return;
-			// Phase 2 mounts the orphan/expiry reaper here (skipped in candidate mode).
+			// P2.3 mounts the orphan/expiry reaper here (skipped in candidate mode).
 		},
 		async close(): Promise<void> {
 			if (pool) await pool.end();
