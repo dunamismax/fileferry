@@ -96,7 +96,7 @@ export default defineConfig({
 						'server/**/*.{test,spec}.ts',
 						'scripts/**/*.spec.ts'
 					],
-					exclude: ['src/**/*.db.spec.ts']
+					exclude: ['src/**/*.db.spec.ts', 'src/**/races.spec.ts']
 				}
 			},
 			{
@@ -104,7 +104,7 @@ export default defineConfig({
 				test: {
 					name: 'db',
 					environment: 'node',
-					include: ['src/**/*.db.spec.ts'],
+					include: ['src/**/*.db.spec.ts', 'src/**/races.spec.ts'],
 					globalSetup: ['src/lib/server/db/vitest-global.ts'],
 					setupFiles: ['src/lib/server/db/vitest-worker.ts'],
 					maxWorkers: 4,

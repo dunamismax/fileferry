@@ -5,12 +5,14 @@
 import * as v from 'valibot';
 import { CHUNK_SIZE, MAX_CHUNK_CIPHERTEXT_BYTES } from '../../crypto/constants.ts';
 import type {
+	AckTransferResponse,
 	ApiConfig,
 	ApiError,
 	ApiErrorCode,
 	ApiFeatures,
 	BurnTransferResponse,
 	ChunkUploadResponse,
+	ClaimTransferResponse,
 	CompleteTransferRequest,
 	CompleteTransferResponse,
 	ConfirmChunkRequest,
@@ -203,6 +205,22 @@ export const BurnTransferResponseSchema = v.strictObject({
 	transferId: TransferIdSchema
 });
 
+export const ClaimTransferResponseSchema = v.strictObject({
+	downloadsRemaining: v.nullable(v.pipe(v.number(), v.integer(), v.minValue(0))),
+	downloadsUsed: v.pipe(v.number(), v.integer(), v.minValue(1)),
+	downloadUrls: v.nullable(v.array(PresignedChunkTargetSchema)),
+	leaseExpiresAt: v.pipe(v.string(), v.minLength(1)),
+	leaseToken: v.pipe(v.string(), v.minLength(16)),
+	storageMode: StorageUploadModeSchema,
+	transferId: TransferIdSchema
+});
+
+export const AckTransferResponseSchema = v.strictObject({
+	ackedAt: v.pipe(v.string(), v.minLength(1)),
+	burned: v.boolean(),
+	transferId: TransferIdSchema
+});
+
 // Bidirectional compile-time parity assertions between Valibot schemas and protocol-v1.ts.
 type AssertExact<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
 
@@ -260,6 +278,14 @@ const _checkBurnRes: AssertExact<
 	v.InferOutput<typeof BurnTransferResponseSchema>,
 	BurnTransferResponse
 > = true;
+const _checkClaimRes: AssertExact<
+	v.InferOutput<typeof ClaimTransferResponseSchema>,
+	ClaimTransferResponse
+> = true;
+const _checkAckRes: AssertExact<
+	v.InferOutput<typeof AckTransferResponseSchema>,
+	AckTransferResponse
+> = true;
 
 void [
 	_checkErrorCode,
@@ -279,5 +305,7 @@ void [
 	_checkCompleteRes,
 	_checkStatusRes,
 	_checkMetaRes,
-	_checkBurnRes
+	_checkBurnRes,
+	_checkClaimRes,
+	_checkAckRes
 ];

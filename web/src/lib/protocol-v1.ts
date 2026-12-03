@@ -2,6 +2,12 @@
 // Keep this file limited to pure type declarations (alphabetical, one union per line)
 // matched at compile time against runtime Valibot validators in src/lib/server/api/protocol.ts.
 
+export type AckTransferResponse = {
+	ackedAt: string;
+	burned: boolean;
+	transferId: string;
+};
+
 export type ApiConfig = {
 	chunkSizeBytes: number;
 	features: ApiFeatures;
@@ -48,6 +54,16 @@ export type ChunkUploadResponse = {
 	ciphertextBytes: number;
 	sha256: string;
 	uploadedChunks: number;
+};
+
+export type ClaimTransferResponse = {
+	downloadsRemaining: number | null;
+	downloadsUsed: number;
+	downloadUrls: PresignedChunkTarget[] | null;
+	leaseExpiresAt: string;
+	leaseToken: string;
+	storageMode: StorageUploadMode;
+	transferId: string;
 };
 
 export type CompleteTransferRequest = {

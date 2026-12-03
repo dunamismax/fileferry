@@ -6,9 +6,10 @@
  * `FILEFERRY_SECRET_FILE`, `FILEFERRY_SECRET`, or an in-memory ephemeral key).
  * Never writes or creates secret files in `candidate` mode.
  */
-import { randomBytes } from 'node:crypto';
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { encodeBase64Url } from '../../crypto/base64url.ts';
 import type {
 	ApiConfig,
 	DeploymentMode,
@@ -178,6 +179,22 @@ export class Site {
 	/** Hash the client's IPv4 or IPv6 /64 network bucket using the site secret. */
 	network(peer: string | undefined, forwardedFor?: string | string[] | undefined): string {
 		return hashNetwork(this.#secret, networkOf(peer, forwardedFor));
+	}
+
+	/** Compute a domain-separated base64url HMAC-SHA256 tag under the site secret. */
+	signToken(domainPrefix: string, payload: string): string {
+		const digest = createHmac('sha256', this.#secret)
+			.update(domainPrefix, 'utf8')
+			.update(payload, 'utf8')
+			.digest();
+		return encodeBase64Url(digest);
+	}
+
+	/** Constant-time verification of a domain-separated base64url HMAC-SHA256 tag. */
+	verifyToken(domainPrefix: string, payload: string, signature: string): boolean {
+		const expected = this.signToken(domainPrefix, payload);
+		if (expected.length !== signature.length) return false;
+		return timingSafeEqual(Buffer.from(expected, 'utf8'), Buffer.from(signature, 'utf8'));
 	}
 
 	/** Public configuration payload served by `GET /api/config`. */

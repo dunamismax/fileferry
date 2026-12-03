@@ -11,6 +11,7 @@ import type pg from 'pg';
 import type { ApiError } from '../../protocol-v1.ts';
 import { checkDatabase, createPool } from '../db/pool.ts';
 import { createBlobStore, type BlobStore } from '../storage/index.ts';
+import { TransferReaper } from '../transfers/reaper.ts';
 import { TransferService, type ServiceResult } from '../transfers/service.ts';
 import { RateLimiter } from './limits.ts';
 import {
@@ -99,6 +100,7 @@ export interface Runtime {
 	readonly site: Site;
 	readonly blobStore: BlobStore;
 	readonly transfers: TransferService | null;
+	readonly reaper: TransferReaper | null;
 	readonly candidate: boolean;
 	readonly ephemeralSecret: boolean;
 	readonly checks: Record<string, HealthCheck>;
@@ -161,10 +163,10 @@ function methodNotAllowed(allow: string, path: string): ApiJsonResponse {
 
 const TRANSFER_ID_SEGMENT = /^\/api\/transfers\/([A-Za-z0-9_-]{1,128})$/;
 const TRANSFER_ACTION_SEGMENT =
-	/^\/api\/transfers\/([A-Za-z0-9_-]{1,128})\/(status|complete|meta)$/;
+	/^\/api\/transfers\/([A-Za-z0-9_-]{1,128})\/(status|complete|meta|claim|ack)$/;
 const TRANSFER_CHUNK_SEGMENT = /^\/api\/transfers\/([A-Za-z0-9_-]{1,128})\/chunks\/(\d+)$/;
 const TRANSFER_CHUNK_ACTION_SEGMENT =
-	/^\/api\/transfers\/([A-Za-z0-9_-]{1,128})\/chunks\/(\d+)\/(confirm|presign)$/;
+	/^\/api\/transfers\/([A-Za-z0-9_-]{1,128})\/chunks\/(\d+)\/(confirm|presign|download-url)$/;
 
 export function createRuntime(
 	env: Record<string, string | undefined> = process.env,
@@ -180,6 +182,10 @@ export function createRuntime(
 	const transferService = pool
 		? new TransferService({ pool, blobStore, site, now: () => new Date(now()) })
 		: null;
+	const reaper =
+		pool && !candidate
+			? new TransferReaper({ pool, blobStore, candidate, now: () => new Date(now()) })
+			: null;
 
 	const checks: Record<string, HealthCheck> = {
 		storage: cachedCheck(() => blobStore.healthCheck({ readonly: candidate }), healthCacheMs, now)
@@ -289,9 +295,23 @@ export function createRuntime(
 					const authHeader = headerValue(req.headers, 'x-fileferry-auth');
 					return fromServiceResult(await transferService.getMeta(transferId, authHeader));
 				}
+				if (action === 'claim') {
+					if (method !== 'POST') {
+						return methodNotAllowed('POST', req.path);
+					}
+					const authHeader = headerValue(req.headers, 'x-fileferry-auth');
+					return fromServiceResult(await transferService.claimTransfer(transferId, authHeader));
+				}
+				if (action === 'ack') {
+					if (method !== 'POST') {
+						return methodNotAllowed('POST', req.path);
+					}
+					const leaseHeader = headerValue(req.headers, 'x-fileferry-lease');
+					return fromServiceResult(await transferService.ackTransfer(transferId, leaseHeader));
+				}
 			}
 
-			// PUT /api/transfers/:id/chunks/:index
+			// PUT /api/transfers/:id/chunks/:index (upload) & GET/HEAD (stream download)
 			const chunkMatch = TRANSFER_CHUNK_SEGMENT.exec(req.path);
 			if (chunkMatch) {
 				const transferId = chunkMatch[1]!;
@@ -302,10 +322,32 @@ export function createRuntime(
 						await transferService.uploadChunk(transferId, chunkIndex, ownerToken, req.rawBody)
 					);
 				}
-				return methodNotAllowed('PUT', req.path);
+				if (method === 'GET' || method === 'HEAD') {
+					const leaseHeader = headerValue(req.headers, 'x-fileferry-lease');
+					const streamResult = await transferService.getChunkStream(
+						transferId,
+						chunkIndex,
+						leaseHeader
+					);
+					if (!streamResult.ok) {
+						return {
+							status: streamResult.status,
+							headers: streamResult.headers,
+							body: streamResult.error
+						};
+					}
+					return {
+						kind: 'stream',
+						status: streamResult.status,
+						headers: streamResult.headers,
+						stream: streamResult.stream,
+						contentLength: streamResult.contentLength
+					};
+				}
+				return methodNotAllowed('GET, HEAD, PUT', req.path);
 			}
 
-			// POST /api/transfers/:id/chunks/:index/(confirm|presign)
+			// POST /api/transfers/:id/chunks/:index/(confirm|presign|download-url)
 			const chunkActionMatch = TRANSFER_CHUNK_ACTION_SEGMENT.exec(req.path);
 			if (chunkActionMatch) {
 				const transferId = chunkActionMatch[1]!;
@@ -313,6 +355,12 @@ export function createRuntime(
 				const chunkAction = chunkActionMatch[3]!;
 				if (method !== 'POST') {
 					return methodNotAllowed('POST', req.path);
+				}
+				if (chunkAction === 'download-url') {
+					const leaseHeader = headerValue(req.headers, 'x-fileferry-lease');
+					return fromServiceResult(
+						await transferService.presignDownloadChunk(transferId, chunkIndex, leaseHeader)
+					);
 				}
 				const ownerToken = headerValue(req.headers, 'x-fileferry-owner');
 				if (chunkAction === 'presign') {
@@ -343,6 +391,7 @@ export function createRuntime(
 		site,
 		blobStore,
 		transfers: transferService,
+		reaper,
 		candidate,
 		ephemeralSecret: site.ephemeralSecret,
 		checks,
@@ -350,9 +399,10 @@ export function createRuntime(
 		rateLimiter,
 		async start(): Promise<void> {
 			if (candidate) return;
-			// P2.3 mounts the orphan/expiry reaper here (skipped in candidate mode).
+			if (reaper) await reaper.start();
 		},
 		async close(): Promise<void> {
+			if (reaper) reaper.stop();
 			if (pool) await pool.end();
 		}
 	};

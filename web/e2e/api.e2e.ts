@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { encodeBase64Url } from '../src/lib/crypto/base64url.ts';
 import { utf8Encode } from '../src/lib/crypto/constants.ts';
 import { deriveTransferKeys } from '../src/lib/crypto/hkdf.ts';
-import { encryptChunk, encryptManifest } from '../src/lib/crypto/stream.ts';
+import { decryptChunk, encryptChunk, encryptManifest } from '../src/lib/crypto/stream.ts';
 import { expect, sparePort, test } from './fixtures.ts';
 import { SiteServer } from './server.ts';
 
@@ -220,4 +220,147 @@ test('supports full HTTP resumable transfer upload, /status, /complete, /meta, a
 		headers: { 'x-fileferry-auth': kAuthHeader }
 	});
 	expect(afterBurn.status()).toBe(410);
+});
+
+test('supports atomic claim -> streaming chunk download -> decrypt -> ack -> burned over HTTP', async ({
+	request,
+	server
+}) => {
+	test.skip(!process.env.FILEFERRY_TEST_DATABASE_URL, 'requires FILEFERRY_TEST_DATABASE_URL');
+
+	const chunkSize = 64;
+	const plain0 = new Uint8Array(64).fill(0x21);
+	const plain1 = new Uint8Array(18).fill(0x22);
+	const totalCiphertextBytes = 64 + 16 + (18 + 16);
+
+	const createRes = await request.post('/api/transfers', {
+		headers: { origin: server.url },
+		data: {
+			chunkSize,
+			chunkCount: 2,
+			totalCiphertextBytes,
+			retentionSeconds: 3600,
+			maxDownloads: 1,
+			requiresPassphrase: false
+		}
+	});
+	expect(createRes.status()).toBe(201);
+	const { transferId, ownerToken } = (await createRes.json()) as {
+		transferId: string;
+		ownerToken: string;
+	};
+
+	const masterSecret = new Uint8Array(randomBytes(32));
+	const encKeys = await deriveTransferKeys({ masterSecret, transferId, usage: 'encrypt' });
+	const decKeys = await deriveTransferKeys({ masterSecret, transferId, usage: 'decrypt' });
+
+	const ct0 = await encryptChunk({
+		keys: encKeys,
+		chunkIndex: 0,
+		isFinal: false,
+		plaintext: plain0,
+		chunkSize
+	});
+	const ct1 = await encryptChunk({
+		keys: encKeys,
+		chunkIndex: 1,
+		isFinal: true,
+		plaintext: plain1,
+		chunkSize
+	});
+
+	expect(
+		(
+			await request.put(`/api/transfers/${transferId}/chunks/0`, {
+				headers: {
+					origin: server.url,
+					'content-type': 'application/octet-stream',
+					'x-fileferry-owner': ownerToken
+				},
+				data: Buffer.from(ct0)
+			})
+		).status()
+	).toBe(200);
+	expect(
+		(
+			await request.put(`/api/transfers/${transferId}/chunks/1`, {
+				headers: {
+					origin: server.url,
+					'content-type': 'application/octet-stream',
+					'x-fileferry-owner': ownerToken
+				},
+				data: Buffer.from(ct1)
+			})
+		).status()
+	).toBe(200);
+
+	const encM = await encryptManifest({
+		keys: encKeys,
+		manifestBytes: utf8Encode(JSON.stringify({ version: 1 }))
+	});
+	expect(
+		(
+			await request.post(`/api/transfers/${transferId}/complete`, {
+				headers: { origin: server.url, 'x-fileferry-owner': ownerToken },
+				data: {
+					authHash: encKeys.authHashHex,
+					encryptedManifest: encodeBase64Url(encM.encryptedManifest),
+					manifestIv: encodeBase64Url(encM.manifestIv)
+				}
+			})
+		).status()
+	).toBe(200);
+
+	// Claim burn-after-1 lease; a second claim immediately fails with 410 Gone.
+	const claim1 = await request.post(`/api/transfers/${transferId}/claim`, {
+		headers: { origin: server.url, 'x-fileferry-auth': decKeys.authProofBase64Url }
+	});
+	expect(claim1.status()).toBe(200);
+	const { leaseToken } = (await claim1.json()) as { leaseToken: string };
+
+	const claim2 = await request.post(`/api/transfers/${transferId}/claim`, {
+		headers: { origin: server.url, 'x-fileferry-auth': decKeys.authProofBase64Url }
+	});
+	expect(claim2.status()).toBe(410);
+
+	// Stream and decrypt both chunks using the lease.
+	const dl0 = await request.get(`/api/transfers/${transferId}/chunks/0`, {
+		headers: { 'x-fileferry-lease': leaseToken }
+	});
+	expect(dl0.status()).toBe(200);
+	expect(dl0.headers()['cache-control']).toBe('no-store');
+	const dec0 = await decryptChunk({
+		keys: decKeys,
+		chunkIndex: 0,
+		isFinal: false,
+		ciphertext: new Uint8Array(await dl0.body()),
+		chunkSize
+	});
+	expect(dec0).toEqual(plain0);
+
+	const dl1 = await request.get(`/api/transfers/${transferId}/chunks/1`, {
+		headers: { 'x-fileferry-lease': leaseToken }
+	});
+	expect(dl1.status()).toBe(200);
+	const dec1 = await decryptChunk({
+		keys: decKeys,
+		chunkIndex: 1,
+		isFinal: true,
+		ciphertext: new Uint8Array(await dl1.body()),
+		chunkSize
+	});
+	expect(dec1).toEqual(plain1);
+
+	// Acknowledge download -> immediately burns transfer.
+	const ackRes = await request.post(`/api/transfers/${transferId}/ack`, {
+		headers: { origin: server.url, 'x-fileferry-lease': leaseToken }
+	});
+	expect(ackRes.status()).toBe(200);
+	expect(await ackRes.json()).toMatchObject({ transferId, burned: true });
+
+	// Subsequent chunk read or /meta is rejected.
+	const afterAck = await request.get(`/api/transfers/${transferId}/chunks/0`, {
+		headers: { 'x-fileferry-lease': leaseToken }
+	});
+	expect([401, 410]).toContain(afterAck.status());
 });

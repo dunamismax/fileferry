@@ -10,6 +10,7 @@
  * - Immediate early burn invalidating active leases and wiping blobs.
  */
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import type { Readable } from 'node:stream';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type pg from 'pg';
@@ -22,9 +23,11 @@ import {
 	GCM_TAG_BYTES
 } from '../../crypto/constants.ts';
 import type {
+	AckTransferResponse,
 	ApiError,
 	BurnTransferResponse,
 	ChunkUploadResponse,
+	ClaimTransferResponse,
 	CompleteTransferRequest,
 	CompleteTransferResponse,
 	ConfirmChunkRequest,
@@ -38,10 +41,12 @@ import type {
 import { downloadLeases, transferChunks, transfers, type TransferRow } from '../db/schema.ts';
 import type { Site } from '../api/site.ts';
 import {
+	BlobNotFoundError,
 	BlobTooLargeError,
 	DEFAULT_STORAGE_PREFIX,
 	type BlobStore
 } from '../storage/blob-store.ts';
+import { issueLeaseToken, verifyLeaseToken } from './leases.ts';
 
 export const OWNER_TOKEN_HASH_PREFIX = 'fileferry-v1-owner:';
 export const MAX_AUTH_FAILURES = 10;
@@ -50,6 +55,16 @@ export const UPLOAD_PRESIGN_TTL_SECONDS = 900;
 
 export type ServiceResult<T> =
 	| { ok: true; status: number; body: T; headers?: Record<string, string> }
+	| { ok: false; status: number; error: ApiError; headers?: Record<string, string> };
+
+export type StreamServiceResult =
+	| {
+			ok: true;
+			status: number;
+			stream: Readable;
+			contentLength: number;
+			headers?: Record<string, string>;
+	  }
 	| { ok: false; status: number; error: ApiError; headers?: Record<string, string> };
 
 export function hashOwnerToken(token: string): string {
@@ -1021,6 +1036,375 @@ export class TransferService {
 				transferId,
 				status: 'burned',
 				burnedAt: burned.burnedAt.toISOString()
+			}
+		};
+	}
+
+	async claimTransfer(
+		transferId: string,
+		rawAuthHeader: string | undefined
+	): Promise<ServiceResult<ClaimTransferResponse>> {
+		const auth = await this.verifyReadyTransferAuth(transferId, rawAuthHeader);
+		if (!auth.ok) {
+			return auth;
+		}
+
+		const now = this.#now();
+		const claimed = await this.db.transaction(async (tx) => {
+			// Single atomic UPDATE guarded by row-level lock prevents any burn-after-N race.
+			const updated = await tx.execute<{
+				id: string;
+				chunk_count: number;
+				total_ciphertext_bytes: string;
+				downloads_used: number;
+				max_downloads: number | null;
+				storage_prefix: string;
+			}>(
+				sql`UPDATE transfers
+				    SET downloads_used = downloads_used + 1
+				    WHERE id = ${transferId}
+				      AND status = 'ready'
+				      AND expires_at > ${now}
+				      AND (max_downloads IS NULL OR downloads_used < max_downloads)
+				    RETURNING id, chunk_count, total_ciphertext_bytes, downloads_used, max_downloads, storage_prefix`
+			);
+			const row = updated.rows[0];
+			if (!row) {
+				return null;
+			}
+
+			const totalBytes = Number(row.total_ciphertext_bytes);
+			const lease = issueLeaseToken(this.site, row.id, totalBytes, now);
+
+			await tx.insert(downloadLeases).values({
+				id: lease.leaseId,
+				transferId: row.id,
+				tokenHash: lease.tokenHash,
+				expiresAt: lease.expiresAt,
+				createdAt: now
+			});
+
+			return { row, lease };
+		});
+
+		if (!claimed) {
+			return {
+				ok: false,
+				status: 410,
+				error: { code: 'gone', message: 'Transfer download limit reached or expired.' }
+			};
+		}
+
+		const { row, lease } = claimed;
+		let downloadUrls: PresignedChunkTarget[] | null = null;
+		if (
+			this.blobStore.mode === 'direct' &&
+			this.blobStore.presignDownloadChunk &&
+			row.chunk_count <= DIRECT_INITIAL_PRESIGN_CAP
+		) {
+			downloadUrls = [];
+			for (let idx = 0; idx < row.chunk_count; idx += 1) {
+				const signed = await this.blobStore.presignDownloadChunk(
+					{ prefix: row.storage_prefix, transferId: row.id, chunkIndex: idx },
+					{ expiresInSeconds: lease.durationSeconds }
+				);
+				downloadUrls.push({
+					chunkIndex: idx,
+					url: signed.url,
+					method: 'GET',
+					headers: signed.headers,
+					expiresAt: signed.expiresAt
+				});
+			}
+		}
+
+		const downloadsRemaining =
+			row.max_downloads === null ? null : Math.max(0, row.max_downloads - row.downloads_used);
+
+		return {
+			ok: true,
+			status: 200,
+			body: {
+				transferId: row.id,
+				leaseToken: lease.leaseToken,
+				leaseExpiresAt: lease.expiresAt.toISOString(),
+				downloadsUsed: row.downloads_used,
+				downloadsRemaining,
+				storageMode: this.blobStore.mode,
+				downloadUrls
+			}
+		};
+	}
+
+	async #validateActiveLease(
+		transferId: string,
+		rawLeaseHeader: string | undefined
+	): Promise<
+		| {
+				ok: true;
+				chunkCount: number;
+				storagePrefix: string;
+				remainingSeconds: number;
+		  }
+		| { ok: false; status: number; error: ApiError }
+	> {
+		const now = this.#now();
+		const verified = verifyLeaseToken(this.site, rawLeaseHeader, transferId, now);
+		if (!verified) {
+			return {
+				ok: false,
+				status: 401,
+				error: { code: 'unauthorized', message: 'Invalid or expired download lease.' }
+			};
+		}
+
+		const lookup = await this.db.execute<{
+			status: string;
+			chunk_count: number;
+			storage_prefix: string;
+			acked_at: Date | null;
+			expires_at: Date;
+		}>(
+			sql`SELECT t.status, t.chunk_count, t.storage_prefix, dl.acked_at, dl.expires_at
+			    FROM download_leases dl
+			    JOIN transfers t ON t.id = dl.transfer_id
+			    WHERE dl.transfer_id = ${transferId} AND dl.token_hash = ${verified.tokenHash}`
+		);
+		const row = lookup.rows[0];
+		if (!row) {
+			return {
+				ok: false,
+				status: 401,
+				error: { code: 'unauthorized', message: 'Download lease not found.' }
+			};
+		}
+		if (row.status !== 'ready') {
+			return {
+				ok: false,
+				status: 410,
+				error: { code: 'gone', message: 'Transfer was burned or expired.' }
+			};
+		}
+		const leaseExpiresAt = new Date(row.expires_at);
+		if (row.acked_at !== null || leaseExpiresAt <= now) {
+			return {
+				ok: false,
+				status: 401,
+				error: { code: 'unauthorized', message: 'Download lease has ended.' }
+			};
+		}
+
+		const remainingSeconds = Math.max(
+			1,
+			Math.floor((leaseExpiresAt.getTime() - now.getTime()) / 1000)
+		);
+		return {
+			ok: true,
+			chunkCount: row.chunk_count,
+			storagePrefix: row.storage_prefix,
+			remainingSeconds
+		};
+	}
+
+	async getChunkStream(
+		transferId: string,
+		chunkIndex: number,
+		rawLeaseHeader: string | undefined
+	): Promise<StreamServiceResult> {
+		const lease = await this.#validateActiveLease(transferId, rawLeaseHeader);
+		if (!lease.ok) {
+			return lease;
+		}
+		if (!Number.isSafeInteger(chunkIndex) || chunkIndex < 0 || chunkIndex >= lease.chunkCount) {
+			return {
+				ok: false,
+				status: 400,
+				error: { code: 'bad_request', message: 'chunkIndex out of bounds.' }
+			};
+		}
+		try {
+			const { stream, bytes } = await this.blobStore.getChunkStream({
+				prefix: lease.storagePrefix,
+				transferId,
+				chunkIndex
+			});
+			return {
+				ok: true,
+				status: 200,
+				stream,
+				contentLength: bytes
+			};
+		} catch (error) {
+			if (error instanceof BlobNotFoundError) {
+				return {
+					ok: false,
+					status: 410,
+					error: { code: 'gone', message: 'Transfer ciphertext is no longer available.' }
+				};
+			}
+			throw error;
+		}
+	}
+
+	async presignDownloadChunk(
+		transferId: string,
+		chunkIndex: number,
+		rawLeaseHeader: string | undefined
+	): Promise<ServiceResult<PresignedChunkTarget>> {
+		if (this.blobStore.mode !== 'direct' || !this.blobStore.presignDownloadChunk) {
+			return {
+				ok: false,
+				status: 400,
+				error: {
+					code: 'bad_request',
+					message: 'Direct chunk download URLs are only available in direct storage mode.'
+				}
+			};
+		}
+		const lease = await this.#validateActiveLease(transferId, rawLeaseHeader);
+		if (!lease.ok) {
+			return lease;
+		}
+		if (!Number.isSafeInteger(chunkIndex) || chunkIndex < 0 || chunkIndex >= lease.chunkCount) {
+			return {
+				ok: false,
+				status: 400,
+				error: { code: 'bad_request', message: 'chunkIndex out of bounds.' }
+			};
+		}
+		const signed = await this.blobStore.presignDownloadChunk(
+			{ prefix: lease.storagePrefix, transferId, chunkIndex },
+			{ expiresInSeconds: lease.remainingSeconds }
+		);
+		return {
+			ok: true,
+			status: 200,
+			body: {
+				chunkIndex,
+				url: signed.url,
+				method: 'GET',
+				headers: signed.headers,
+				expiresAt: signed.expiresAt
+			}
+		};
+	}
+
+	async ackTransfer(
+		transferId: string,
+		rawLeaseHeader: string | undefined
+	): Promise<ServiceResult<AckTransferResponse>> {
+		const now = this.#now();
+		const verified = verifyLeaseToken(this.site, rawLeaseHeader, transferId, now);
+		if (!verified) {
+			return {
+				ok: false,
+				status: 401,
+				error: { code: 'unauthorized', message: 'Invalid or expired download lease.' }
+			};
+		}
+
+		const outcome = await this.db.transaction(async (tx) => {
+			const transferRes = await tx.execute<{
+				id: string;
+				status: string;
+				max_downloads: number | null;
+				downloads_used: number;
+				storage_prefix: string;
+				expires_at: Date;
+			}>(
+				sql`SELECT id, status, max_downloads, downloads_used, storage_prefix, expires_at
+				    FROM transfers WHERE id = ${transferId} FOR UPDATE`
+			);
+			const tRow = transferRes.rows[0];
+			if (!tRow) {
+				return { kind: 'not_found' as const };
+			}
+
+			const leaseRes = await tx.execute<{
+				id: string;
+				acked_at: Date | null;
+				expires_at: Date;
+			}>(
+				sql`SELECT id, acked_at, expires_at
+				    FROM download_leases
+				    WHERE transfer_id = ${transferId} AND token_hash = ${verified.tokenHash}
+				    FOR UPDATE`
+			);
+			const lRow = leaseRes.rows[0];
+			if (!lRow) {
+				return { kind: 'unauthorized' as const };
+			}
+
+			const ackedAt = lRow.acked_at ? new Date(lRow.acked_at) : now;
+			if (!lRow.acked_at) {
+				await tx.update(downloadLeases).set({ ackedAt: now }).where(eq(downloadLeases.id, lRow.id));
+			}
+
+			let shouldDeleteBlobs = false;
+			let burned = tRow.status === 'burned';
+			if (tRow.status === 'ready') {
+				const activeRes = await tx.execute<{ cnt: number }>(
+					sql`SELECT count(*)::int AS cnt
+					    FROM download_leases
+					    WHERE transfer_id = ${transferId}
+					      AND acked_at IS NULL
+					      AND expires_at > ${now}`
+				);
+				const activeCount = activeRes.rows[0]?.cnt ?? 0;
+				const exhausted = tRow.max_downloads !== null && tRow.downloads_used >= tRow.max_downloads;
+				const expired = new Date(tRow.expires_at) <= now;
+				if ((exhausted || expired) && activeCount === 0) {
+					const nextStatus = exhausted ? 'burned' : 'expired';
+					await tx
+						.update(transfers)
+						.set({
+							status: nextStatus,
+							burnedAt: exhausted ? now : null
+						})
+						.where(eq(transfers.id, transferId));
+					shouldDeleteBlobs = true;
+					burned = exhausted;
+				}
+			}
+
+			return {
+				kind: 'ok' as const,
+				ackedAt,
+				burned,
+				shouldDeleteBlobs,
+				storagePrefix: tRow.storage_prefix
+			};
+		});
+
+		if (outcome.kind === 'not_found') {
+			return {
+				ok: false,
+				status: 404,
+				error: { code: 'not_found', message: 'Transfer not found.' }
+			};
+		}
+		if (outcome.kind === 'unauthorized') {
+			return {
+				ok: false,
+				status: 401,
+				error: { code: 'unauthorized', message: 'Download lease not found.' }
+			};
+		}
+
+		if (outcome.shouldDeleteBlobs) {
+			await this.blobStore.deleteTransfer({
+				prefix: outcome.storagePrefix,
+				transferId
+			});
+		}
+
+		return {
+			ok: true,
+			status: 200,
+			body: {
+				transferId,
+				ackedAt: outcome.ackedAt.toISOString(),
+				burned: outcome.burned
 			}
 		};
 	}

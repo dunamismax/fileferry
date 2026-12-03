@@ -125,8 +125,16 @@ Requires `X-FileFerry-Auth: <base64url(K_auth)>` (32 bytes). Constant-time verif
 
 Owner-authenticated (`X-FileFerry-Owner`). Immediately transitions the transfer to `burned`, invalidates active download leases, and wipes ciphertext blobs from `BlobStore`.
 
-### Download lease endpoints (Phase 2.3)
+### Download lease endpoints
 
-- `POST /api/transfers/:id/claim` — atomic PostgreSQL burn-after-download lease reservation
-- `GET /api/transfers/:id/chunks/:index` — lease-authenticated ciphertext chunk streaming
-- `POST /api/transfers/:id/ack` — download completion acknowledgment & immediate wipe when cap reached
+#### `POST /api/transfers/:id/claim`
+
+Requires `X-FileFerry-Auth: <base64url(K_auth)>`. Atomically increments `downloads_used` in PostgreSQL (`WHERE status = 'ready' AND expires_at > now() AND (max_downloads IS NULL OR downloads_used < max_downloads)`), inserts a signed time-bounded `download_leases` row (15 min minimum, scaling up to 2 h for multi-GB transfers), and returns `ClaimTransferResponse` (`leaseToken`, `leaseExpiresAt`, `downloadsUsed`, `downloadsRemaining`, `storageMode`, plus `downloadUrls` in `direct` S3 mode for `<= 64` chunks). Returns `410 Gone` when exhausted or expired.
+
+#### `GET /api/transfers/:id/chunks/:index` (proxy mode) & `POST /api/transfers/:id/chunks/:index/download-url` (direct S3 mode)
+
+Requires `X-FileFerry-Lease: <leaseToken>` verified via constant-time HMAC (`"fileferry-v1-lease:"`) and live DB lookup ensuring the lease is neither expired nor acked and the transfer is still `ready` (so concurrent owner `DELETE` burns immediately abort subsequent chunk reads with `410 Gone`). Proxy mode streams ciphertext directly from `BlobStore` with `Content-Type: application/octet-stream` and `Cache-Control: no-store`.
+
+#### `POST /api/transfers/:id/ack`
+
+Requires `X-FileFerry-Lease`. Marks the lease acknowledged; if `downloads_used >= max_downloads` (or `expires_at <= now`) and zero un-acked active leases remain, transitions the transfer to `burned`/`expired` and wipes all ciphertext blobs from `BlobStore` immediately. Returns `AckTransferResponse` (`transferId`, `ackedAt`, `burned`).
