@@ -10,7 +10,7 @@ test('serves /healthz with ok status, no-store, and security headers', async ({ 
 	expect(response.headers()['x-content-type-options']).toBe('nosniff');
 	expect(response.headers()['x-frame-options']).toBe('DENY');
 	expect(response.headers()['permissions-policy']).toBe('camera=(), microphone=(), geolocation=()');
-	expect(await response.json()).toEqual({ status: 'ok', revision: null });
+	expect(await response.json()).toEqual({ status: 'ok', revision: null, storage: 'ok' });
 });
 
 // eslint-disable-next-line no-empty-pattern
@@ -45,6 +45,7 @@ test('returns 503 on /healthz when DATABASE_URL is unreachable', async ({}, test
 		expect(await res!.json()).toEqual({
 			status: 'error',
 			revision: null,
+			storage: 'ok',
 			database: 'error'
 		});
 	} finally {
