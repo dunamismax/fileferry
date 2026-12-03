@@ -1,5 +1,7 @@
+import { spawn } from 'node:child_process';
+import { resolve } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, noOverflow, test } from './fixtures.ts';
+import { expect, noOverflow, sparePort, test } from './fixtures.ts';
 
 test('serves /healthz with ok status, no-store, and security headers', async ({ request }) => {
 	const response = await request.get('/healthz');
@@ -9,6 +11,47 @@ test('serves /healthz with ok status, no-store, and security headers', async ({ 
 	expect(response.headers()['x-frame-options']).toBe('DENY');
 	expect(response.headers()['permissions-policy']).toBe('camera=(), microphone=(), geolocation=()');
 	expect(await response.json()).toEqual({ status: 'ok', revision: null });
+});
+
+// eslint-disable-next-line no-empty-pattern
+test('returns 503 on /healthz when DATABASE_URL is unreachable', async ({}, testInfo) => {
+	const port = sparePort(testInfo.parallelIndex);
+	const origin = `http://127.0.0.1:${port}`;
+	const child = spawn(process.execPath, ['build/start.js'], {
+		cwd: resolve(import.meta.dirname, '..'),
+		stdio: ['ignore', 'pipe', 'pipe'],
+		detached: true,
+		env: {
+			...process.env,
+			HOST: '127.0.0.1',
+			PORT: String(port),
+			ORIGIN: origin,
+			DATABASE_URL: 'postgresql://127.0.0.1:1/fileferry_test'
+		}
+	});
+	try {
+		let res: Response | null = null;
+		const deadline = Date.now() + 15_000;
+		while (Date.now() < deadline && child.exitCode === null) {
+			try {
+				res = await fetch(`${origin}/healthz`);
+				break;
+			} catch {
+				await new Promise((r) => setTimeout(r, 150));
+			}
+		}
+		expect(res).not.toBeNull();
+		expect(res!.status).toBe(503);
+		expect(await res!.json()).toEqual({
+			status: 'error',
+			revision: null,
+			database: 'error'
+		});
+	} finally {
+		if (child.pid && child.exitCode === null) {
+			process.kill(-child.pid, 'SIGKILL');
+		}
+	}
 });
 
 test('serves / with strict CSP, security headers, immutable assets, zero overflow, and WCAG 2.2 AA', async ({

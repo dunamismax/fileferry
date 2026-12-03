@@ -88,6 +88,8 @@ export default defineConfig({
 					name: 'db',
 					environment: 'node',
 					include: ['src/**/*.db.spec.ts'],
+					globalSetup: ['src/lib/server/db/vitest-global.ts'],
+					setupFiles: ['src/lib/server/db/vitest-worker.ts'],
 					maxWorkers: 4,
 					sequence: { groupOrder: 1 },
 					testTimeout: 30_000

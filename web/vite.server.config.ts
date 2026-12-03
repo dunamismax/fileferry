@@ -11,7 +11,8 @@ export default defineConfig({
 		minify: false,
 		rollupOptions: {
 			input: {
-				start: 'server/index.ts'
+				start: 'server/index.ts',
+				migrate: 'scripts/db-migrate.ts'
 			},
 			output: {
 				entryFileNames: '[name].js',
