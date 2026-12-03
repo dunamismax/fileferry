@@ -1,0 +1,471 @@
+{
+	"format": "fileferry-container-v1-vectors",
+	"version": 1,
+	"chunkSizeDefault": 5242880,
+	"pbkdf2Iterations": 600000,
+	"bip39WordlistSha256": "2f5eed53a4727b4bf8880d8f3f199efc90e58503646d9ff8eff3a2ed3b24dbda",
+	"vectors": [
+		{
+			"name": "empty-file",
+			"description": "0-byte file producing 1 final empty chunk (16-byte GCM authentication tag).",
+			"transferId": "ff_vec_empty_000000001",
+			"masterSecretHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+			"masterSecretBase64Url": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+			"passphrase": null,
+			"pbkdf2Iterations": null,
+			"passphraseKeyHex": null,
+			"derived": {
+				"metaKeyHex": "55152311be4cb79e89b4db5735fefc29c794715a2f7ef6919b5e0b8808376837",
+				"dataKeyHex": "6cdbe1c83d74499b17697847ce7ecffbf2e9aba79d0dcbc810d6f501862c9392",
+				"noncePrefixHex": "e5e58753950969226277040b",
+				"authProofHex": "bbd1019d08f7e48df09f3cd9fad3be2da8e6ad7f373551007b076b34c24f8c4a",
+				"authProofBase64Url": "u9EBnQj35I3wnzzZ-tO-LajmrX83NVEAewdrNMJPjEo",
+				"authHashHex": "802e125b5adcb19f418cd1941864ec929f995bf02d35d92c15c82a0e18d45684",
+				"verifyBytesHex": "1fd2f648e5d9",
+				"verifyWords": [
+					"cabin",
+					"nut",
+					"mutual",
+					"slight"
+				]
+			},
+			"manifest": {
+				"json": "{\"version\":1,\"chunkSize\":5242880,\"totalSize\":0,\"totalChunks\":1,\"createdAt\":\"2026-12-03T00:00:00.000Z\",\"bundleSha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\"files\":[{\"path\":\"empty.txt\",\"size\":0,\"mime\":\"text/plain\",\"byteOffset\":0,\"sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}]}",
+				"ivHex": "a0a1a2a3a4a5a6a7a8a9aaab",
+				"aadHex": "66696c6566657272792d76312d6d616e69666573743a66665f7665635f656d7074795f303030303030303031",
+				"ciphertextHex": "caaefbfe05cfd84391a3180df2f7618b611c24562b74a2476e6013676da0b0e31379d0e83c5b35da8e8c8a7cd2026c777c721603c480b35bbdaddaffed280d4317d900783430d09ae31fc102e4eb7d0813eca24484da8f5414913a5978c657ab634f4796a12e675f4acdbad7862c91ddf344732d8b7592ddd67819f5fec19595f7089562dab9aefe73bf3b4d73944412675de2ffa082c04f4dc352e0fdff8ba7adb0df7a6e162ae495454dfac8a5c5bbe252e105a008e6c3e55ad873d53360f3c9c7c3ace35c148924fa192da150d57d6f0a9305d5cf614d5da72b10cbea9892379b6ce87c9e324aee5c36fb789eeda1558dd93d577caf958b20d11297800292b7c86f80ba88908bd8e789bb88f14489afd010f42430ced2426332217be46c272986cf296449c5566dc564439c1c8d4aa5683744855ca4af31f21b31c42774c83ea2c4b9866d3846f131024d47c268af5876850e934b152cd709c27b1d4c11"
+			},
+			"chunkSize": 5242880,
+			"totalSize": 0,
+			"totalChunks": 1,
+			"payloadEncoding": "inline",
+			"patternSeed": null,
+			"chunks": [
+				{
+					"index": 0,
+					"isFinal": true,
+					"nonceHex": "e5e58753950969226277040a",
+					"aadHex": "66696c6566657272792d76312d6368756e6b3a66665f7665635f656d7074795f303030303030303031000000000000000001",
+					"plaintextHex": "",
+					"ciphertextHex": "36f657a9ae707d4377cd8fafe8fda25e",
+					"ciphertextSha256": "77e80acdf55d9243668c98519eccee0eec8121ba2a58a584e2b3762b7b8d08a5"
+				}
+			]
+		},
+		{
+			"name": "one-byte-file",
+			"description": "Single 1-byte file (0x42) encrypted as 1 final chunk.",
+			"transferId": "ff_vec_onebyte_0000002",
+			"masterSecretHex": "1f1e1d1c1b1a191817161514131211100f0e0d0c0b0a09080706050403020100",
+			"masterSecretBase64Url": "Hx4dHBsaGRgXFhUUExIREA8ODQwLCgkIBwYFBAMCAQA",
+			"passphrase": null,
+			"pbkdf2Iterations": null,
+			"passphraseKeyHex": null,
+			"derived": {
+				"metaKeyHex": "889491cca4290fc48818de7839443e31a9039d1092f98b76451281737870d40b",
+				"dataKeyHex": "a9a993b8b8b30a074f4f4c9794bd3f80fd16bb513ff855972511fe346fd32f23",
+				"noncePrefixHex": "542c1acacb8d34287aa0ef83",
+				"authProofHex": "6dfb09da2a812042d483373079d6d88f68b4360e4df8344fd726897af3cf6216",
+				"authProofBase64Url": "bfsJ2iqBIELUgzcwedbYj2i0Ng5N-DRP1yaJevPPYhY",
+				"authHashHex": "a741b8744794e5672c7f8189ffdb901ab9e7b1c7f092648dbc63ac5c18393735",
+				"verifyBytesHex": "4420f438ebd5",
+				"verifyWords": [
+					"during",
+					"amateur",
+					"athlete",
+					"stumble"
+				]
+			},
+			"manifest": {
+				"json": "{\"version\":1,\"chunkSize\":5242880,\"totalSize\":1,\"totalChunks\":1,\"createdAt\":\"2026-12-03T00:01:00.000Z\",\"bundleSha256\":\"df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c\",\"files\":[{\"path\":\"byte.bin\",\"size\":1,\"mime\":\"application/octet-stream\",\"byteOffset\":0,\"sha256\":\"df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c\"}]}",
+				"ivHex": "b0b1b2b3b4b5b6b7b8b9babb",
+				"aadHex": "66696c6566657272792d76312d6d616e69666573743a66665f7665635f6f6e65627974655f30303030303032",
+				"ciphertextHex": "7dcc713dd634d33e8f91d63c1525efbc338c541a69cac0ba3eb00b654a167c37721b1ae6fad61c4cf879b3f7505aed925b0690556e6f4ca60430f0887b132d7418952a99cc644dbe7f0b22058cdb07693ab65c3289b60f2ab109e1eded244d1bbff98878b5e6696890ea401ff00d73106102eb2a67d1c40c4e43301ff55255a4d3576b25194d113f46fc637e382ec1ad2f62c17b64f7ad6ac859e5d1ff43d649be5973f5c70985b1ac5be6d41555de5bed0048ff2fe3793942b292d720c12e4b9ae55a6294cec5643fca4c52166ee9539b992e897f064200c7e44d9d9e5b2da9892971b5b642e5e547a4b77a9eaaedc06002f3225a63e858bb66e54be807643b1d548b05d100af51c08bcde482c1b18cce614ccb66b147af5fabfaa88c6f82f167d6b85ea9ca19bee2c3e9a7d6aeb1d17e2b8b838ba3634a1957ddfb258a300b4a3acae8c6c2e51a027cb850af32e910755d0c628879e616bf7124fc58b6fd2e78e2d487812ac5a1a2d45b8a"
+			},
+			"chunkSize": 5242880,
+			"totalSize": 1,
+			"totalChunks": 1,
+			"payloadEncoding": "inline",
+			"patternSeed": null,
+			"chunks": [
+				{
+					"index": 0,
+					"isFinal": true,
+					"nonceHex": "542c1acacb8d34287aa0ef82",
+					"aadHex": "66696c6566657272792d76312d6368756e6b3a66665f7665635f6f6e65627974655f30303030303032000000000000000001",
+					"plaintextHex": "42",
+					"ciphertextHex": "6fd9eedeff2035f8ca66c5cfdc95bf613e",
+					"ciphertextSha256": "d83678e16421560ccf0b7499afc12306cf0aae73dddce55dba3d04d9a6e865e9"
+				}
+			]
+		},
+		{
+			"name": "multi-chunk-small",
+			"description": "150-byte payload split across 3 chunks (64 + 64 + 22) with inline ciphertext.",
+			"transferId": "ff_vec_multichunk_0003",
+			"masterSecretHex": "2a2b2c2d2e2f303132333435363738393a3b3c3d3e3f40414243444546474849",
+			"masterSecretBase64Url": "KissLS4vMDEyMzQ1Njc4OTo7PD0-P0BBQkNERUZHSEk",
+			"passphrase": null,
+			"pbkdf2Iterations": null,
+			"passphraseKeyHex": null,
+			"derived": {
+				"metaKeyHex": "ba333e6d29923470a9054822ff3aaeaa5617270de2bc97f76d771999dd648c3b",
+				"dataKeyHex": "696c4ad35e9edbb6213718d3690bee144c1a3114ac10f3ef5e0bd730c3e21030",
+				"noncePrefixHex": "ac493265fedb23c110ee09ef",
+				"authProofHex": "6d94eab7f4b485d69442731f19f290e428c27e3880151d0c8d2dfb5d702ebcc8",
+				"authProofBase64Url": "bZTqt_S0hdaUQnMfGfKQ5CjCfjiAFR0MjS37XXAuvMg",
+				"authHashHex": "8c08db158c19006e1e27c0ad2714574ef0a1590d4fd4767a360601cec2b81501",
+				"verifyBytesHex": "265bde521843",
+				"verifyWords": [
+					"chaos",
+					"ten",
+					"nest",
+					"correct"
+				]
+			},
+			"manifest": {
+				"json": "{\"version\":1,\"chunkSize\":64,\"totalSize\":150,\"totalChunks\":3,\"createdAt\":\"2026-12-03T00:02:00.000Z\",\"bundleSha256\":\"d3205e847354f18b12d26574c13318a55ba0c6fefc4e4cc963ef43f414002a27\",\"files\":[{\"path\":\"stream-sample.bin\",\"size\":150,\"mime\":\"application/octet-stream\",\"byteOffset\":0,\"sha256\":\"d3205e847354f18b12d26574c13318a55ba0c6fefc4e4cc963ef43f414002a27\"}]}",
+				"ivHex": "c0c1c2c3c4c5c6c7c8c9cacb",
+				"aadHex": "66696c6566657272792d76312d6d616e69666573743a66665f7665635f6d756c74696368756e6b5f30303033",
+				"ciphertextHex": "80982f2b69e9fea358f3649be53f683c74a8bb08f30ab68db3c76b8d6da3606113e891a2115ff48c4dccd0681c8d8f94e572473a4ffbf78575f0cee7798db05a1422cdff7a3851eb2f29f7ee7f133a24625d2dea98fec61df400c79b6f74eeaae608f9619728e07e12f332eecec76b69c5f5aae61a2e3821cdae8d55d277abe6ac4c83f83021f6888f2a909a7b9811f5b9fa8dc38ebe8d5985414448fcab7510c19ef83e3850f683ef1a8d2c66921a490a73274929c136b6019eda31add87ba06cc0e0a51dd77d026a59e4621c8fd64b3cc3e63171cbf5857d0fc8cbef069e882b7c3647a6f6c2846db79690ba71b3a6ca952bd8be926ba34858b7b310803bb0d89bd9400d4c503a4a4ee2b05f78f24b9fb0b481960ea45ca50547ad78ce9a809a95c3a22375da1c5825da10806285a943e7bbe25194ad2face19aaa3b20d6cfb16910e870551117177936c24112f7d06aa7991394161c5de3916b98acb03bfa1a71c208a0ac1e202875cf9c7d8c2a557d95a41e"
+			},
+			"chunkSize": 64,
+			"totalSize": 150,
+			"totalChunks": 3,
+			"payloadEncoding": "inline",
+			"patternSeed": null,
+			"chunks": [
+				{
+					"index": 0,
+					"isFinal": false,
+					"nonceHex": "ac493265fedb23c110ee09ef",
+					"aadHex": "66696c6566657272792d76312d6368756e6b3a66665f7665635f6d756c74696368756e6b5f30303033000000000000000000",
+					"plaintextHex": "0702fdf8f3eee9e4dfdad5d0cbc6c1bcb7b2ada8a39e99948f8a85807b76716c67625d58534e49443f3a35302b26211c17120d0803fef9f4efeae5e0dbd6d1cc",
+					"ciphertextHex": "349d144a9cff3828a41136bf64735dda142a8dfe8ef17962b334f6908ed0f53bbc275e15844b392399a18c8c71c923a6a4fb0d1d10921d9a0eb2ac1656a9bfb10d626596d74734f30738d5ad42d6cc1f",
+					"ciphertextSha256": "328a68d063b5d9a04be49e4758c276755edb6808c206d2dafc54bd1c51848a6d"
+				},
+				{
+					"index": 1,
+					"isFinal": false,
+					"nonceHex": "ac493265fedb23c110ee08ef",
+					"aadHex": "66696c6566657272792d76312d6368756e6b3a66665f7665635f6d756c74696368756e6b5f30303033000000000000000100",
+					"plaintextHex": "c7c2bdb8b3aea9a49f9a95908b86817c77726d68635e59544f4a45403b36312c27221d18130e0904fffaf5f0ebe6e1dcd7d2cdc8c3beb9b4afaaa5a09b96918c",
+					"ciphertextHex": "4146e157ab1a46182b9262631acbe39f6cb273f82bf92f6ba41f91fd6ed4543e369f8396610266c77d0cae90006cee19c94fe88ec90d8d8d5308297f1cdf9d3121aac3c07fa90cb7d14714d0a5dca1cd",
+					"ciphertextSha256": "1d8e7b5d591be16f223c95afc1e68d35b44510b155e4466179fdd05ae1f56136"
+				},
+				{
+					"index": 2,
+					"isFinal": true,
+					"nonceHex": "ac493265fedb23c110ee0bee",
+					"aadHex": "66696c6566657272792d76312d6368756e6b3a66665f7665635f6d756c74696368756e6b5f30303033000000000000000201",
+					"plaintextHex": "87827d78736e69645f5a55504b46413c37322d28231e",
+					"ciphertextHex": "357f517f9685540ac9f528c7cc60dc82fc1d416c3d19b84fa05a7450c8267c563503fb2563f5",
+					"ciphertextSha256": "87fb153e076df9dc57025aa03aca189ff1f2d750ce9a1ab3120d6ecfb86f28d5"
+				}
+			]
+		},
+		{
+			"name": "multi-file-folder-bundle",
+			"description": "Multi-file folder bundle with nested paths, an empty file, and sender note.",
+			"transferId": "ff_vec_bundle_00000004",
+			"masterSecretHex": "55aa55aa55aa55aa0123456789abcdef55aa55aa55aa55aa0123456789abcdef",
+			"masterSecretBase64Url": "VapVqlWqVaoBI0VniavN71WqVapVqlWqASNFZ4mrze8",
+			"passphrase": null,
+			"pbkdf2Iterations": null,
+			"passphraseKeyHex": null,
+			"derived": {
+				"metaKeyHex": "a15c951df70a1c72091540f7bd3cddbec1306d6a769b47405af32ff441b5c6c6",
+				"dataKeyHex": "58b32366621fa2a0ba2833b024b3280b612602c269b73d868f6f8bbf28bbe32f",
+				"noncePrefixHex": "abbb8b0274979828dcb22fad",
+				"authProofHex": "c775f0c0d55f21aa603c2705037e0230e8bda01c75c0cc6a401f39b0c8d9f145",
+				"authProofBase64Url": "x3XwwNVfIapgPCcFA34CMOi9oBx1wMxqQB85sMjZ8UU",
+				"authHashHex": "c8c4db2ad2e6d6943a2299e1fab601bdf2f0aad3c013e441387a01c59b603d7d",
+				"verifyBytesHex": "f802ef3df5fa",
+				"verifyWords": [
+					"way",
+					"blast",
+					"sorry",
+					"typical"
+				]
+			},
+			"manifest": {
+				"json": "{\"version\":1,\"chunkSize\":64,\"totalSize\":142,\"totalChunks\":3,\"createdAt\":\"2026-12-03T00:03:00.000Z\",\"note\":\"Verify 4-word safety code over Signal before opening.\",\"bundleSha256\":\"3efbacf903f49542a9e88d98521b8c54008173aac1bf294924bcf11a1a4aca20\",\"files\":[{\"path\":\"docs/readme.txt\",\"size\":52,\"mime\":\"text/plain; charset=utf-8\",\"byteOffset\":0,\"sha256\":\"7763b28221f30accd945b93e61f058f80a622b181f47bfd07784b15f46467cec\"},{\"path\":\"docs/empty.log\",\"size\":0,\"mime\":\"text/plain\",\"byteOffset\":52,\"sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"},{\"path\":\"assets/logo.dat\",\"size\":90,\"mime\":\"application/octet-stream\",\"byteOffset\":52,\"sha256\":\"8f645d113ef974a6f913553b7f18bc44931c0fd19da9e58bb9abdbfbab43a417\"}]}",
+				"ivHex": "d0d1d2d3d4d5d6d7d8d9dadb",
+				"aadHex": "66696c6566657272792d76312d6d616e69666573743a66665f7665635f62756e646c655f3030303030303034",
+				"ciphertextHex": "2b061399a655989b48cc8c02aa3ef12bad610f09ce16a0fc7a55ae80423de8b5b36858aed43be510961271a6938764257a5a250206f81ada6cfccd764c94f8c2d300a33d3d1f66b5bce5eff6004da2cb1bebd96360ff9395ced0dbbd20fbbf887df0535db421c8be25ec302fa6e6273902bf51058be668b2c14a121fe77cbe3ba8ac841275e3d83fcf03101286f2a81bbd7d47f84ddce64bb2868d7990f0a6fbe9d5449b4efa24b0f16ea88ad2e3a52d8d93aa493382fc1fb7547e017316636a4b1530233ff237a29c32cf1cafd16a83556df78d02464538f1a1b56f3e2a210d1b7c47dec428ff8dc6bb33f6d98f1e6be93a51d04b20886c22bb35277f455a459da49a5f2c0f4d3f9a4a7fbc64e1829a4af343f4775f11c622cd597efe27cdc2ae4a516fbed92a371b7ab0f937500faebabfe572d080e28b16734fd2fe77e14a56feaecfadeaa1d657b0c669ed87fd02c13fd078007bedafd884b5a2c835ec5715323ae3e1bac651536a5bf508eb6bcb34e5657c1ae45bb9114998cf2c5d2f1f26b6a1bd055535ef5449c8db39ac0d8c389453e46cb8df988bb619bf4782c09a2da126571e02318ea791a9fd79bc84044219f9bdcd7142eaf71727b8963f942024587c0c2bb3d0f87ad3ddb83e5d1b90e185113c45e7ba9d194f085ca94476acde034a923ae495598d59814f6e03038f89be356f59f44a4fa2c7cc5d18c35ca24aff1d5da43f92537c5144aa589580bbd3cd6fdd6133a8bb11b5370121684a1d835f2086f6c268e7d17fdf3d3a01ac14571a581bec57d11648e5265ca5c4b0b586d5f73395968308a122db54dcc57457b3886e6233fb35138895fcd19107bca0d5d86e0fcee68b385a0c3d53cce79ff5da2bc42cab0d47ed0798b534ce91cf66b1f361614b3d3c1c954d8220472793743853c5370ee164a715507b5a4273053d712592c614ba039827f764734f07dbf25b7c38c840f22575c28d7e8e8794f1a5826bdc3713207d55c8a55fa2631c26681fc8708b9d24d6ba4e6a137e6a45c7b99d268e1d338de6"
+			},
+			"chunkSize": 64,
+			"totalSize": 142,
+			"totalChunks": 3,
+			"payloadEncoding": "inline",
+			"patternSeed": null,
+			"chunks": [
+				{
+					"index": 0,
+					"isFinal": false,
+					"nonceHex": "abbb8b0274979828dcb22fad",
+					"aadHex": "66696c6566657272792d76312d6368756e6b3a66665f7665635f62756e646c655f3030303030303034000000000000000000",
+					"plaintextHex": "46696c65466572727920436f6e7461696e6572207631206d756c74692d66696c652062756e646c652e0a4c696e652074776f2e0a130e0904fffaf5f0ebe6e1dc",
+					"ciphertextHex": "cf80498d350eb9380af905d245eaf0d072f18616608ea14da43b39713bab16c86a77fa789a5ff29ab3c38bb627de904801f9ea1cf8d1b020eff7edbda1f2d13eccbfa280aa25938f27110c2c35fbe5bf",
+					"ciphertextSha256": "042b13ee887d03289ecf00e44f4bc3982b2df030d17e637e2900d10c1cd7b37e"
+				},
+				{
+					"index": 1,
+					"isFinal": false,
+					"nonceHex": "abbb8b0274979828dcb22ead",
+					"aadHex": "66696c6566657272792d76312d6368756e6b3a66665f7665635f62756e646c655f3030303030303034000000000000000100",
+					"plaintextHex": "d7d2cdc8c3beb9b4afaaa5a09b96918c87827d78736e69645f5a55504b46413c37322d28231e19140f0a0500fbf6f1ece7e2ddd8d3cec9c4bfbab5b0aba6a19c",
+					"ciphertextHex": "72b51c475e95eb0ca6cb06996bac9665f5aa26bd4fe6c33acf4056fc53ffc16c9530f61b71b853c5e97b675ca39d4012b15b91a824f68636c7a4923d87d3c709f90f2b5389bff8e567f6a7aff9f1e0f7",
+					"ciphertextSha256": "760e6eb2155f4e2b1197ea82e1d9594f08a5a90ed2a717d4da43bb3c59685be1"
+				},
+				{
+					"index": 2,
+					"isFinal": true,
+					"nonceHex": "abbb8b0274979828dcb22dac",
+					"aadHex": "66696c6566657272792d76312d6368756e6b3a66665f7665635f62756e646c655f3030303030303034000000000000000201",
+					"plaintextHex": "97928d88837e79746f6a65605b56",
+					"ciphertextHex": "235dc23867f64694af7e8b100988cc92bcabee6f45b6184e2c1b54478151",
+					"ciphertextSha256": "22e05864c97a8997a3ac61f1e10599fc13d5e746e00b94dcb28d09c92d876099"
+				}
+			]
+		},
+		{
+			"name": "passphrase-protected",
+			"description": "Transfer protected with PBKDF2-SHA-256 (600,000 iterations) passphrase mixing.",
+			"transferId": "ff_vec_passphrase_0005",
+			"masterSecretHex": "9f8e7d6c5b4a39281706f5e4d3c2b1a09f8e7d6c5b4a39281706f5e4d3c2b1a0",
+			"masterSecretBase64Url": "n459bFtKOSgXBvXk08KxoJ-OfWxbSjkoFwb15NPCsaA",
+			"passphrase": "harbor-lantern-99",
+			"pbkdf2Iterations": 600000,
+			"passphraseKeyHex": "9ea8f92d9a6ccb7486850befea0c42229d43355f46194ee16f53290c48e859c9",
+			"derived": {
+				"metaKeyHex": "b4e8e0afb3feb8e3c1e1ad11cb7453ea5061bdea868ee00385bc954c7640a32f",
+				"dataKeyHex": "e766bec7c17882c2aeb72d36236f44f468941ea53ea2169660dcde5a0961dc2b",
+				"noncePrefixHex": "d797040103b39ab02e375868",
+				"authProofHex": "557e1341b12e7254321df44aa521efd1cfec82855e0da0843346667147ac50f2",
+				"authProofBase64Url": "VX4TQbEuclQyHfRKpSHv0c_sgoVeDaCEM0ZmcUesUPI",
+				"authHashHex": "fe3245d167d4d077b91e24a02e5d02bd4a3f58cd7f7ca8bcea8b51ec3eda3fee",
+				"verifyBytesHex": "4c3dfd251ea5",
+				"verifyWords": [
+					"equip",
+					"useful",
+					"enable",
+					"diary"
+				]
+			},
+			"manifest": {
+				"json": "{\"version\":1,\"chunkSize\":5242880,\"totalSize\":50,\"totalChunks\":1,\"createdAt\":\"2026-12-03T00:04:00.000Z\",\"note\":\"Passphrase sent out of band.\",\"bundleSha256\":\"c9408303a809bbad3378b223c357964681c20d0fc625363a3033ee2dfd293a70\",\"files\":[{\"path\":\"vault/secret.txt\",\"size\":50,\"mime\":\"text/plain\",\"byteOffset\":0,\"sha256\":\"c9408303a809bbad3378b223c357964681c20d0fc625363a3033ee2dfd293a70\"}]}",
+				"ivHex": "e0e1e2e3e4e5e6e7e8e9eaeb",
+				"aadHex": "66696c6566657272792d76312d6d616e69666573743a66665f7665635f706173737068726173655f30303035",
+				"ciphertextHex": "6fdd7e22ff2f660a30804b2ccc5ddcd3912183aaaa7b1d59028c8547a795d51759b88ed17ae22ae4b028ddfef5ff30e6014e57844a33691ce557fd4178173b9055e3da90e0949b11dee1ab5e2f6b1cab2ac19d396922a77b880a982ed7e035d1937cf58b0f6a74c86c1835979a65ffb70114b3799a420c2def787e9eaafe825a3aebd4d9c53f3f775da0c7500d0b1b638eb20db9f0a2faca9dd0ee9720ce4215539140b857ad6f8c4397a404fdfb90d67349ff16b625ea5a7db91feac6b896d24ec56644be3456fe87f57eaaa62b4db047d5cb2888c0cb7ea49359b8f617ece7287822527c753153d523af162598bb4c4144d95e264e13ccf48883887354e2d72e536650be84c8a2e2cdbc19d1443afc3039b6ed6fb687cc8af6c0b40504d0fbafadeebdab2831a46cde2681c5c8887370448b626e72edc19c280dd21fd8fd3e7fad28f1c621150f53bcdfe44d0411c2d84eb168392d916b480a3b3f146429764a526c26d3d1772d21fc98b1d2e77e7b699d53c45490668309b5545b1cf8126a07c19ea9c4c3f86a20a57c68f34b"
+			},
+			"chunkSize": 5242880,
+			"totalSize": 50,
+			"totalChunks": 1,
+			"payloadEncoding": "inline",
+			"patternSeed": null,
+			"chunks": [
+				{
+					"index": 0,
+					"isFinal": true,
+					"nonceHex": "d797040103b39ab02e375869",
+					"aadHex": "66696c6566657272792d76312d6368756e6b3a66665f7665635f706173737068726173655f30303035000000000000000001",
+					"plaintextHex": "5a65726f2d6b6e6f776c6564676520636172676f207365616c65642077697468206b6579202b20706173737068726173652e",
+					"ciphertextHex": "14074b7be8dd895f2b7ab38e683c00ff2f5c4a29d30d6664fe5a95ae9dc0aff79781464dc2365a8da87f7e5be50fe0168eb270f6cab9ea2aa9c34dd54364fa358deb",
+					"ciphertextSha256": "ca30e12fbc398ce774c342e07fc64bec1e8956479e50423ba4258a6a599ef353"
+				}
+			]
+		},
+		{
+			"name": "exact-5mib-boundary",
+			"description": "Exact 5 MiB (5,242,880 bytes) single-chunk boundary vector.",
+			"transferId": "ff_vec_exact5m_0000006",
+			"masterSecretHex": "3141592653589793238462643383279502884197169399375105820974944592",
+			"masterSecretBase64Url": "MUFZJlNYl5MjhGJkM4MnlQKIQZcWk5k3UQWCCXSURZI",
+			"passphrase": null,
+			"pbkdf2Iterations": null,
+			"passphraseKeyHex": null,
+			"derived": {
+				"metaKeyHex": "04a667c159aa0bf8337600c21be6af500ec83c0b157fbe710f4a46929cb41e9a",
+				"dataKeyHex": "ea39f4844c3cb52f090dd25178b9de081f3651e426f492ef6181b2181caaa531",
+				"noncePrefixHex": "dbe063143c8b14ca0afcc9fe",
+				"authProofHex": "b73d120a930dc2d9d58a607271216d53cd7552258fb7b3e5659c3d8fb6e76b2d",
+				"authProofBase64Url": "tz0SCpMNwtnVimBycSFtU811UiWPt7PlZZw9j7bnay0",
+				"authHashHex": "aba1aa80af979c40fb2ac467268b50dd1c1643cdd7a7e1bace8f55118059ab3e",
+				"verifyBytesHex": "0f656c32a943",
+				"verifyWords": [
+					"author",
+					"clock",
+					"arrow",
+					"family"
+				]
+			},
+			"manifest": {
+				"json": "{\"version\":1,\"chunkSize\":5242880,\"totalSize\":5242880,\"totalChunks\":1,\"createdAt\":\"2026-12-03T00:05:00.000Z\",\"bundleSha256\":\"1a37138f5d83da8c04d14fa5c1bf4e9649a87a3ca048b22b1f003473537a6cf3\",\"files\":[{\"path\":\"exact-5mib.bin\",\"size\":5242880,\"mime\":\"application/octet-stream\",\"byteOffset\":0,\"sha256\":\"1a37138f5d83da8c04d14fa5c1bf4e9649a87a3ca048b22b1f003473537a6cf3\"}]}",
+				"ivHex": "f0f1f2f3f4f5f6f7f8f9fafb",
+				"aadHex": "66696c6566657272792d76312d6d616e69666573743a66665f7665635f6578616374356d5f30303030303036",
+				"ciphertextHex": "235d00a5500c1c6ecb0b7e407610f16c1f8efd30fd4f53ec4da1fe6c8105f6181888a687f6d3cd33fb2942fb803333737241debb33d9384a36653e965cbf3c74175a7ab91bf1bfe767f6953000ae872d5ab1438d2819aaeb75321125df5e0af3f1777e63bec854b03692cfea96be8a1c182784e487800b0db2bbd0d1a46ac83137f757a0720fc6ef7da382a14be29b2947efbb1bb31845ba4ed3ed17fd3cf8bcab54ccf8169b5151a6beb538032ef8de816b694c5ecc09dd9c12498da91ba7670b8f0b03532f33ac3aca3ec44466b1ff553befbbbc02134fd8c31c30df8b33fa9c5f502f70e8b6e840eceffbfafbc8b2e47fcf6883f7f83813ce7d818e35e396f63e9de9e7ae58ce647d425ae7fddb368bfc3e72eafae6fd48da0146947170692434dc5b1fba91c0649bd543bbb8e147479b63c6be4cc688fd159af3c200de3b77b8b05d7df525803e7ac622d376bb780447462c6c7a667309478060340b3cb9564fb3ffe7f127ac1c35fdc2c4f276a8eba7fcc5424ea895743d144073d6"
+			},
+			"chunkSize": 5242880,
+			"totalSize": 5242880,
+			"totalChunks": 1,
+			"payloadEncoding": "pattern-u8-v1",
+			"patternSeed": 13,
+			"chunks": [
+				{
+					"index": 0,
+					"isFinal": true,
+					"nonceHex": "dbe063143c8b14ca0afcc9ff",
+					"aadHex": "66696c6566657272792d76312d6368756e6b3a66665f7665635f6578616374356d5f30303030303036000000000000000001",
+					"plaintextLength": 5242880,
+					"ciphertextLength": 5242896,
+					"ciphertextSha256": "472a7b2db450722f591e3d12de2459bf23d035e9571c67f1d836f0f49ff4d486",
+					"tagHex": "5d0640c6b436598e97f2648557dbc05c"
+				}
+			]
+		},
+		{
+			"name": "multi-chunk-5mib",
+			"description": "Multi-chunk 5 MiB stream: 2 full 5 MiB chunks + 137-byte final tail.",
+			"transferId": "ff_vec_multi5m_0000007",
+			"masterSecretHex": "2718281828459045235360287471352662497757247093699959574966967627",
+			"masterSecretBase64Url": "JxgoGChFkEUjU2AodHE1JmJJd1ckcJNpmVlXSWaWdic",
+			"passphrase": null,
+			"pbkdf2Iterations": null,
+			"passphraseKeyHex": null,
+			"derived": {
+				"metaKeyHex": "4ff3799414306ee7fb644429928465b30384c6a5bfdf18a5b36f0ea4a92058cd",
+				"dataKeyHex": "24bd8e04fd702a2365dea21484264502c6153e8f28a0f82435b987417e906c71",
+				"noncePrefixHex": "b32beaebfe3a20b730c0813f",
+				"authProofHex": "53cdd6f9008c9b7e9d53e35183c882f544cf9d0b080506eff5527d2f2b02496b",
+				"authProofBase64Url": "U83W-QCMm36dU-NRg8iC9UTPnQsIBQbv9VJ9LysCSWs",
+				"authHashHex": "00c40fa767702482ad22cc9bc04111fe4383a5d55a0cad7dabd1c1683e012d65",
+				"verifyBytesHex": "8a06f3ce1172",
+				"verifyWords": [
+					"meat",
+					"daring",
+					"vicious",
+					"carry"
+				]
+			},
+			"manifest": {
+				"json": "{\"version\":1,\"chunkSize\":5242880,\"totalSize\":10485897,\"totalChunks\":3,\"createdAt\":\"2026-12-03T00:06:00.000Z\",\"bundleSha256\":\"3ec3f89e30db63e4d98f09051ea1868af1fe41956678e80dcf55814e7adf0905\",\"files\":[{\"path\":\"multi-5mib.bin\",\"size\":10485897,\"mime\":\"application/octet-stream\",\"byteOffset\":0,\"sha256\":\"3ec3f89e30db63e4d98f09051ea1868af1fe41956678e80dcf55814e7adf0905\"}]}",
+				"ivHex": "0102030405060708090a0b0c",
+				"aadHex": "66696c6566657272792d76312d6d616e69666573743a66665f7665635f6d756c7469356d5f30303030303037",
+				"ciphertextHex": "0f73bda2707c02bbf1844cc28e1c9aae51f4f5f24810fe33a383148a3e7457ba0ebc202c6dee1b9ad125d8b86a089a9be2a8af8ee576815bcee51264cafa656bb91f877a9cf995227fb813b78c90e05991d0c84429759f43557a9984ca6ae5aa03e13a7f329fa1f6cc8d9b06ada3fec50a10207ae0ec7ad016eb5cbb29ca8a6e37b8d40ed2ddedc9e2b296eb44266f5e81b7b796e44043ee64d21505960983e08c784008ae0fa143bbcbee3b800c0d10405a574c5869dc4730604fee51bee783f781f61513fc323e475301453eac89361d2fb272f283581b5f8ad58e6cdf45c73b879c7c9e01d81eb25b227de85b44344a4adffabdf523373e97903d68c84c0f65633dd66ebf3408e484731237114fe8f1ad8a9fc3b6185bd76aacd043ec6e64de84116d89b494ebb9541d1618f1648897f9c0c01dd4d9ad90343207839fbb89db70357e1017228cebf2c374cc4136d8b51973910ee6aead22cc03760096b58beaeba7e8ae1c6482e1dbd501c1ce54c5c4746ac42e87883e5e3de6ba4d4ef83d"
+			},
+			"chunkSize": 5242880,
+			"totalSize": 10485897,
+			"totalChunks": 3,
+			"payloadEncoding": "pattern-u8-v1",
+			"patternSeed": 29,
+			"chunks": [
+				{
+					"index": 0,
+					"isFinal": false,
+					"nonceHex": "b32beaebfe3a20b730c0813f",
+					"aadHex": "66696c6566657272792d76312d6368756e6b3a66665f7665635f6d756c7469356d5f30303030303037000000000000000000",
+					"plaintextLength": 5242880,
+					"ciphertextLength": 5242896,
+					"ciphertextSha256": "bcdf04e7226c55b62e6cadf108687cc3193f811535855e858c3b221b68b895eb",
+					"tagHex": "5973832aeabfd1c053d343e27dfe8ca0"
+				},
+				{
+					"index": 1,
+					"isFinal": false,
+					"nonceHex": "b32beaebfe3a20b730c0803f",
+					"aadHex": "66696c6566657272792d76312d6368756e6b3a66665f7665635f6d756c7469356d5f30303030303037000000000000000100",
+					"plaintextLength": 5242880,
+					"ciphertextLength": 5242896,
+					"ciphertextSha256": "cd284d543d315a24af52d9188ae977851a630066d0e8a3395e39d5a150864515",
+					"tagHex": "65f3da272696fe53ce24741349349df0"
+				},
+				{
+					"index": 2,
+					"isFinal": true,
+					"nonceHex": "b32beaebfe3a20b730c0833e",
+					"aadHex": "66696c6566657272792d76312d6368756e6b3a66665f7665635f6d756c7469356d5f30303030303037000000000000000201",
+					"plaintextLength": 137,
+					"ciphertextLength": 153,
+					"ciphertextSha256": "4de62fbba18b34a4afedd88f55d0ca433a707c8b6fe14ac724ee400f5b072129",
+					"tagHex": "64c503a1d8784e2fec549834455b04a2"
+				}
+			]
+		}
+	],
+	"negativeVectors": [
+		{
+			"name": "bit-flip-ciphertext",
+			"description": "1-bit flip in chunk 0 ciphertext must abort AES-GCM authentication.",
+			"sourceVector": "one-byte-file",
+			"mutation": {
+				"kind": "bit_flip_chunk",
+				"chunkIndex": 0,
+				"byteOffset": 0,
+				"bitMask": 1
+			},
+			"expectedFailure": "chunk_auth_failed"
+		},
+		{
+			"name": "bit-flip-manifest",
+			"description": "1-bit flip in encrypted manifest must abort manifest decryption.",
+			"sourceVector": "multi-file-folder-bundle",
+			"mutation": {
+				"kind": "bit_flip_manifest",
+				"byteOffset": 4,
+				"bitMask": 128
+			},
+			"expectedFailure": "manifest_auth_failed"
+		},
+		{
+			"name": "swapped-chunks",
+			"description": "Swapping chunk 0 and chunk 1 breaks nonce & AAD chunkIndex binding.",
+			"sourceVector": "multi-chunk-small",
+			"mutation": {
+				"kind": "swap_chunks",
+				"indexA": 0,
+				"indexB": 1
+			},
+			"expectedFailure": "chunk_auth_failed"
+		},
+		{
+			"name": "truncated-final-chunk",
+			"description": "Dropping the final chunk leaves chunk 1 with isFinal=0, rejecting stream end.",
+			"sourceVector": "multi-chunk-small",
+			"mutation": {
+				"kind": "truncate_final_chunk"
+			},
+			"expectedFailure": "chunk_auth_failed"
+		},
+		{
+			"name": "extra-trailing-chunk",
+			"description": "Appending an extra chunk after isFinal=1 violates manifest totalChunks.",
+			"sourceVector": "multi-chunk-small",
+			"mutation": {
+				"kind": "extra_trailing_chunk",
+				"chunkHex": "dc5fbe963b5cd91264e5f0edaa765068e5bdf218cfc286ce"
+			},
+			"expectedFailure": "unexpected_trailing_chunk"
+		},
+		{
+			"name": "wrong-transfer-id",
+			"description": "Transplanting ciphertext under another transferId fails key and AAD binding.",
+			"sourceVector": "one-byte-file",
+			"mutation": {
+				"kind": "wrong_transfer_id",
+				"wrongTransferId": "ff_vec_other_999999999"
+			},
+			"expectedFailure": "manifest_and_chunk_auth_failed"
+		},
+		{
+			"name": "wrong-passphrase",
+			"description": "Wrong passphrase yields distinct K_auth and fails manifest & chunk decryption.",
+			"sourceVector": "passphrase-protected",
+			"mutation": {
+				"kind": "wrong_passphrase",
+				"wrongPassphrase": "harbor-lantern-98"
+			},
+			"expectedFailure": "auth_and_decryption_failed"
+		}
+	]
+}

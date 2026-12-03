@@ -9,3 +9,5 @@ drizzle/
 src/lib/art/
 static/icons/
 static/favicon.svg
+src/lib/crypto/words.json
+src/lib/crypto/crypto-vectors.json
