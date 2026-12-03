@@ -8,6 +8,21 @@ Agents do not read this file during normal work; durable conventions belong in `
 
 ## 2026-12-03
 
+### Archived handoff entries
+
+**2026-12-03 · Owner settled all open questions (`Q-1`–`Q-9`) and granted standing push/host/deploy approvals (`D-14`).** Reviewed `/Users/sawyer/github/feltprep` (`AGENTS.md`, `server/src/auth.rs`, `routes/auth.rs`, `migrations/0004_google_oauth_only.sql`, `0005_stripe_billing.sql`, `deploy/set-stripe-keys.sh`) and updated `README.md`, `AGENTS.md`, and `BUILD.md`: (1) switched optional Pro login from Better Auth to FeltPrep's exact **Sign in with Google ONLY** pattern (OAuth 2.0/OIDC Authorization Code + PKCE `S256`, JWKS-verified `id_token` via `jose`, `ff_oauth` + `ff_session` cookies, `FILEFERRY_OWNER_EMAILS` super-admin role, zero passwords/SMTP) plus `deploy/set-stripe-keys.sh` and `stripe_webhook_events`; (2) moved `fileferry-web`'s loopback port to **`127.0.0.1:4327`** (since `feltprep-api` already owns `127.0.0.1:4326` on `ubuntu-vm`); (3) recorded standing approvals in `D-14` for pushing `main` (GitHub + Codeberg mirror on `origin`), administering `ubuntu-vm` for FileFerry, and deploying `main` to `https://fileferry.app` via `deploy/update.sh` (`P0.4` owner gate cleared); (4) settled `support@fileferry.app` / `security@fileferry.app`, Free/Pro limits (`2 GB`/`72 h` vs `50 GB`/`30 d`), local disk blobs -> optional R2 at `P5.2`, and post-1.0 mobile IDs (`com.fileferry.app`, `app.fileferry.android`). **Next:** start **`P0.1`** (repository scaffold, MIT license, toolchain pins, and fast path-filtered CI).
+
+### Closed Phase 0 (`P0.5`)
+
+- [x] **P0.5 · Tactile Vault visual design kit (Dark + Light) and `pnpm art` generator** · Depends on: P0.1
+  - [x] Write `docs/design.md` defining FileFerry's Dark (default) + Light maritime-vault aesthetic: obsidian/slate cargo hull surfaces, maritime teal/cyan verified-E2EE accents, warm amber burn/expiry badges, crimson destructive/tamper states, monospaced transfer telemetry, zero-layout-shift rules, and WCAG 2.2 AA contrast targets in both themes.
+  - [x] Build `web/src/styles/theme.css` (explicitly redeclaring `--breakpoint-sm`/`-md`/`-lg` after `--*: initial` + `[data-theme='dark']` and `[data-theme='light']` custom properties exposed through `@theme inline`), `kit.css` (vault cards, drop bay states, tactile buttons, status tags, progress bar segments, monospaced LCD readouts, fields), `sprites.css`, and `contrast.ts`; add pre-paint theme bootstrap in `app.html` (hash-whitelisted by SvelteKit CSP).
+  - [x] Build deterministic `web/scripts/art/` (`palette.js`, `ui.js`, `icons.js`, `png.js`) generating original FileFerry SVG glyphs (vault lock, cargo ferry mark, upload/download arrows, burn flame, folder, file types, QR, key, shield, copy, check, warning, sun/moon), favicons, Apple touch icon, and PWA 192/512/maskable icons via `pnpm art`.
+  - [x] Add unlinked `noindex` `/style` preview page (showing Dark and Light kits side-by-side / toggleable), `theme.spec.ts` (asserting WCAG 2.2 AA contrast for every pair in both themes, explicit breakpoints present, zero infinite `transform` animations), `art.spec.ts` (drift & safe-zone checks), and `web/playwright.visual.config.ts` + `e2e/visual/scenes.visual.ts` + `scripts/visual-compare.ts` (`pnpm visual`). Verify in Chromium, Firefox, WebKit.
+  - Evidence: `255e612` — `shellcheck -S warning deploy/*.sh scripts/*.sh`, `scripts/ci-changes.test.sh` (7/7), `pnpm art --check` (25/25), `pnpm check`, `pnpm lint`, `FILEFERRY_TEST_DATABASE_URL=... pnpm test` (12 files / 44 tests incl. `theme.spec.ts`, `art.spec.ts`, `ci-status.spec.ts`, parallel PG18 DB specs), `pnpm build` (strict CSP verified on `/` & `/style` incl. hash-whitelisted pre-paint theme script), `pnpm e2e --project chromium --project chromium-phone` (10/10), `pnpm visual` (24/24 Dark+Light scenes across Chromium/Firefox/WebKit with axe WCAG 2.2 AA & zero overflow), `pnpm visual:compare` (71,260,920 px matched), and `pnpm e2e:live` (6/6 against `https://fileferry.app`).
+  - CI: green (run `47118827019`)
+  - Deployed: `255e612` (`https://fileferry.app`)
+
 ### Completed steps (`P0.1`–`P0.4`)
 
 - [x] **P0.1 · Repository scaffold, MIT license, toolchain pins, and fast path-filtered CI** · Depends on: none
