@@ -8,6 +8,52 @@ Agents do not read this file during normal work; durable conventions belong in `
 
 ## 2026-12-03
 
+### Closed Phase 1 (`P1.1`–`P1.5`)
+
+- [x] **P1.1 · Container v1 specification, HKDF key hierarchy, BIP-39 code, and canonical test vectors** · Depends on: P0.1
+  - [x] Write `docs/crypto.md` specifying FileFerry Container v1 in full: threat model (including explicit non-goals), 256-bit `#k=<base64url>` secret generation, HKDF-SHA-256 key schedule (`K_meta`, `K_data`, `noncePrefix`, `K_auth`, 4-word BIP-39 `verify` code), PBKDF2-SHA-256 (600,000 iterations) optional passphrase mixing, 5 MiB STREAM AEAD chunk format (nonce XOR + AAD binding `transferId`, `chunkIndex`, `isFinal`), encrypted manifest schema, filename sanitization rules, and `K_auth` download authorization.
+  - [x] Implement `web/src/lib/crypto/constants.ts`, `base64url.ts`, `hkdf.ts`, `passphrase.ts`, `verify-code.ts`, and `words.json` (BIP-39 English 2048-word list, with notice in `licenses/bip39-wordlist.txt`). Ensure zero Svelte/DOM/Node-only imports so modules run in browsers, Workers, Node, and CLI.
+  - [x] Write `web/scripts/crypto-vectors.ts` generating deterministic `web/src/lib/crypto/crypto-vectors.json` covering: empty file (0 bytes), 1-byte file, exact 5 MiB boundary, multi-chunk (2+ chunks + tail), multi-file folder bundle, passphrase-protected transfer, 4-word safety code, and negative vectors (1-bit ciphertext flip, swapped chunks, truncated final chunk, extra trailing chunk, wrong `transferId`, wrong passphrase). Verify 100% pass in Vitest.
+  - Evidence: `dbd7dfe` — `docs/crypto.md`, pure WebCrypto modules (`constants.ts`, `base64url.ts`, `passphrase.ts`, `verify-code.ts`, `hkdf.ts`, official BIP-39 `words.json` verified SHA-256 `2f5eed53...` + `licenses/bip39-wordlist.txt`), `scripts/crypto-vectors.ts --check` (7 positive + 7 negative vectors, 28 KB), `crypto.spec.ts` (7/7 incl. zero Node/Svelte/DOM import assertion).
+  - CI: green (run `47124931780`)
+  - Deployed: `689d39e` (`https://fileferry.app`)
+
+- [x] **P1.2 · Streaming chunked AES-256-GCM engine and Web Worker offload** · Depends on: P1.1
+  - [x] Implement `web/src/lib/crypto/stream.ts`: `encryptChunk()`, `decryptChunk()`, `encryptManifest()`, `decryptManifest()`, non-extractable `CryptoKey` import with immediate raw-buffer zeroization (`fill(0)`), strict `isFinal` validation, and zero plaintext fallback (`canEncrypt()` check).
+  - [x] Implement `web/src/lib/crypto/crypto.worker.ts` and a clean Promise/Transferable worker client (`worker-client.ts`) that offloads chunk encryption/decryption and 600,000-iteration PBKDF2 passphrase derivation off the UI thread using transferable `ArrayBuffer`s (zero-copy handoff) so 60 fps UI animations and cancel buttons never stutter even on mobile devices.
+  - [x] Verify unit tests for chunk boundaries, streaming memory ceiling (multi-chunk synthetic stream), every negative tamper/reorder/truncation/transplant case, and worker fallback/cancellation.
+  - Evidence: `eefa252` — `stream.ts`, `crypto.worker.ts`, `worker-client.ts`, and `stream.spec.ts` (5/5 covering 0/1/boundary/multi-chunk re-chunking, 100% `crypto-vectors.json` parity, every negative tamper/reorder/truncation/transplant/usage case, 16 MiB synthetic streaming memory bound, transferable worker port, inline fallback, `AbortSignal` & `terminate()` cancellation).
+  - CI: green (run `47124931780`)
+  - Deployed: `689d39e` (`https://fileferry.app`)
+
+- [x] **P1.3 · Multi-file & folder encrypted manifest, path sanitization, and streaming client-side ZIP** · Depends on: P1.2
+  - [x] Implement `web/src/lib/crypto/manifest.ts`: builds and parses the v1 encrypted JSON manifest (`{ version: 1, chunkSize, totalSize, totalChunks, createdAt, note?, files: [{ path, size, mime, byteOffset, sha256 }] }`), computes per-file and bundle streaming SHA-256 digests, and enforces strict path sanitization (`sanitizeRelativePath` blocking `..`, leading `/`, null bytes, Windows drive letters, RTL override chars, reserved names, and duplicate collisions).
+  - [x] Implement `web/src/lib/crypto/range.ts`: given a single file's `{ byteOffset, size }`, computes the exact encrypted chunk range (`[startChunk..endChunk]`) and byte slice needed to decrypt and download that individual file from a multi-file bundle without decrypting unrelated files.
+  - [x] Implement `web/src/lib/crypto/zip-stream.ts`: pure TypeScript streaming store-mode ZIP64-capable generator (`ReadableStream<Uint8Array>`) that packs decrypted file streams on the fly with CRC-32 and `O(1)` memory (zero buffering of whole archives in RAM; store mode avoids double-compression waste and maximizes throughput on already-compressed media/archives). Verify extracted ZIPs with Node/system `unzip` across single files, nested folders, Unicode filenames, and empty files.
+  - Evidence: `a076aff` — incremental O(1) `sha256.ts`, `manifest.ts` (`sanitizeRelativePath`, `sanitizeAndDeduplicatePaths`, `hashFileStreams`, `buildManifest`, `parseManifest`), `range.ts` (`computeFileChunkRange`, `extractFileFromChunks`), `zip-stream.ts` (pull-driven store-mode ZIP32 + ZIP64 `ReadableStream`), verified by `manifest-zip.spec.ts` (5/5 incl. real system `unzip -t` & extraction on single, nested, Unicode, empty, sanitized, and ZIP64 archives).
+  - CI: green (run `47124931780`)
+  - Deployed: `689d39e` (`https://fileferry.app`)
+
+- [x] **P1.4 · Zero-RAM streaming downloads (File System Access API + Zero-Cache Streaming Service Worker)** · Depends on: P1.3
+  - [x] Build `web/src/service-worker/` (with its own `tsconfig.json` typechecked by `pnpm check`): handles two things only — (1) `/_ff-stream/<token>` streaming download responses fed via `MessageChannel` (`ReadableStream` with pull backpressure, `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, RFC 5987 `Content-Disposition: attachment`, aborting cleanly on auth error or client cancel, writing **zero bytes** to CacheStorage or IndexedDB); and (2) caching only the static `/offline` fallback page and its CSS/art when offline (never caching `/d/*` or `/api/*`).
+  - [x] Build `web/src/lib/transfer/save-stream.ts` implementing the 3-tier streaming sink: (1) Chromium `showSaveFilePicker()` -> `FileSystemWritableFileStream`; (2) Service Worker `/_ff-stream/` streaming download for Firefox, Safari, and when picker is declined/unavailable; (3) direct Blob download fallback for small files (`<= 64 MiB`) if Service Worker is unavailable (e.g., private browsing restrictions).
+  - [x] Verify that auth failure on chunk N aborts the stream and alerts the user without silently saving a truncated file.
+  - Evidence: `abafbb7` — `src/service-worker/index.ts` + `tsconfig.json` (extending `$app/tsconfig/service-worker`, typechecked by `pnpm check`), `src/routes/offline/+page.svelte`, `src/lib/transfer/stream-protocol.ts`, `save-stream.ts`, and `save-stream.spec.ts` (4/4 proving all 3 tiers and atomic abort on chunk N auth failure without committing truncated output).
+  - CI: green (run `47124931780`)
+  - Deployed: `689d39e` (`https://fileferry.app`)
+
+- [x] **P1.5 · Cryptographic network-tap proof (`pnpm crypto:check`) and `/crypto-files.json`** · Depends on: P1.4, P0.3
+  - [x] Build `web/scripts/crypto-files.js` (invoked by `pnpm build`) generating `build/crypto-files.json` with SHA-256 hashes of every JS, CSS, and Service Worker file emitted into the client build, served at `GET /crypto-files.json` with `cache-control: no-store` and verified by unit/e2e tests.
+  - [x] Add `web/playwright.crypto.config.ts` and `web/e2e/crypto/` (`pnpm crypto:check`) running across Chromium, Firefox, and WebKit:
+    - Runs 100% of `crypto-vectors.json` inside each real browser engine;
+    - Performs a full end-to-end encrypted upload + download while a network interceptor asserts `#k=`, optional passphrase, plaintext filename, MIME type, folder path, sender note, and plaintext file bytes NEVER appear in any URL, header, body, console output, or server log;
+    - Verifies Service Worker CacheStorage and IndexedDB contain zero transfer data after streaming download;
+    - Injects a 1-bit flip, chunk swap, and final-chunk truncation at the proxy and proves decryption rejects every single one cleanly.
+  - [x] Wire `crypto` job into `.github/workflows/test.yml` and `scripts/ci-changes.sh` (+ test case in `scripts/ci-changes.test.sh`).
+  - Evidence: `4c0c935` — `scripts/crypto-files.js` + `crypto-files.spec.ts` (20 hashed client assets incl. `/service-worker.js`, live verified at `https://fileferry.app/crypto-files.json`), `self-test.ts`, `src/routes/crypto-check/+page.svelte` (strict CSP), `playwright.crypto.config.ts` + `e2e/crypto/crypto.spec.ts` with real wire-level `WireTapProxy` (`pnpm crypto:check` 9/9 green across Chromium, Firefox, WebKit), CI `crypto` job + `scripts/ci-changes.test.sh` (11/11).
+  - CI: green (run `47124931780`)
+  - Deployed: `689d39e` (`https://fileferry.app`)
+
 ### Archived handoff entries
 
 **2026-12-03 · Owner settled all open questions (`Q-1`–`Q-9`) and granted standing push/host/deploy approvals (`D-14`).** Reviewed `/Users/sawyer/github/feltprep` (`AGENTS.md`, `server/src/auth.rs`, `routes/auth.rs`, `migrations/0004_google_oauth_only.sql`, `0005_stripe_billing.sql`, `deploy/set-stripe-keys.sh`) and updated `README.md`, `AGENTS.md`, and `BUILD.md`: (1) switched optional Pro login from Better Auth to FeltPrep's exact **Sign in with Google ONLY** pattern (OAuth 2.0/OIDC Authorization Code + PKCE `S256`, JWKS-verified `id_token` via `jose`, `ff_oauth` + `ff_session` cookies, `FILEFERRY_OWNER_EMAILS` super-admin role, zero passwords/SMTP) plus `deploy/set-stripe-keys.sh` and `stripe_webhook_events`; (2) moved `fileferry-web`'s loopback port to **`127.0.0.1:4327`** (since `feltprep-api` already owns `127.0.0.1:4326` on `ubuntu-vm`); (3) recorded standing approvals in `D-14` for pushing `main` (GitHub + Codeberg mirror on `origin`), administering `ubuntu-vm` for FileFerry, and deploying `main` to `https://fileferry.app` via `deploy/update.sh` (`P0.4` owner gate cleared); (4) settled `support@fileferry.app` / `security@fileferry.app`, Free/Pro limits (`2 GB`/`72 h` vs `50 GB`/`30 d`), local disk blobs -> optional R2 at `P5.2`, and post-1.0 mobile IDs (`com.fileferry.app`, `app.fileferry.android`). **Next:** start **`P0.1`** (repository scaffold, MIT license, toolchain pins, and fast path-filtered CI).

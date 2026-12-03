@@ -5,10 +5,10 @@
  * In `candidate` mode (`FILEFERRY_CANDIDATE=1`), the runtime starts strictly
  * read-only: no reaper, no secret creation, no state mutations.
  */
-import { access, constants } from 'node:fs/promises';
 import type pg from 'pg';
 import type { ApiError } from '../../protocol-v1.ts';
 import { checkDatabase, createPool } from '../db/pool.ts';
+import { createBlobStore, type BlobStore } from '../storage/index.ts';
 import { RateLimiter } from './limits.ts';
 import { Site } from './site.ts';
 
@@ -72,10 +72,12 @@ export interface RuntimeOptions {
 	candidate?: boolean;
 	healthCacheMs?: number;
 	now?: () => number;
+	blobStore?: BlobStore;
 }
 
 export interface Runtime {
 	readonly site: Site;
+	readonly blobStore: BlobStore;
 	readonly candidate: boolean;
 	readonly ephemeralSecret: boolean;
 	readonly checks: Record<string, HealthCheck>;
@@ -83,16 +85,6 @@ export interface Runtime {
 	readonly rateLimiter: RateLimiter;
 	start(): Promise<void>;
 	close(): Promise<void>;
-}
-
-async function checkStoragePath(dir: string | undefined, candidate: boolean): Promise<boolean> {
-	if (!dir) return true;
-	try {
-		await access(dir, candidate ? constants.R_OK : constants.R_OK | constants.W_OK);
-		return true;
-	} catch {
-		return false;
-	}
 }
 
 export function createRuntime(
@@ -105,10 +97,10 @@ export function createRuntime(
 
 	const site = new Site(env, { candidate });
 	const pool: pg.Pool | null = env.DATABASE_URL ? createPool(env.DATABASE_URL) : null;
-	const blobDir = env.FILEFERRY_BLOB_DIR || undefined;
+	const blobStore = options.blobStore ?? createBlobStore(env);
 
 	const checks: Record<string, HealthCheck> = {
-		storage: cachedCheck(() => checkStoragePath(blobDir, candidate), healthCacheMs, now)
+		storage: cachedCheck(() => blobStore.healthCheck({ readonly: candidate }), healthCacheMs, now)
 	};
 	if (pool) {
 		checks.database = cachedCheck(() => checkDatabase(pool), healthCacheMs, now);
@@ -164,6 +156,7 @@ export function createRuntime(
 
 	return {
 		site,
+		blobStore,
 		candidate,
 		ephemeralSecret: site.ephemeralSecret,
 		checks,
