@@ -23,7 +23,7 @@
 
 <main class="mx-auto flex min-h-screen max-w-2xl flex-col justify-center gap-6 px-4 py-12">
 	<section class="ff-card flex flex-col gap-5 p-6 sm:p-8" aria-label="Encrypted transfer pickup">
-		<div class="flex items-center justify-between gap-3">
+		<div class="flex flex-wrap items-center justify-between gap-3">
 			<span class="ff-tag ff-tag-verified">
 				<Icon name="vault-lock" size="sm" />
 				AES-256-GCM · Zero-Knowledge
