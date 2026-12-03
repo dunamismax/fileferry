@@ -6,3 +6,6 @@ test-results*/
 coverage/
 pnpm-lock.yaml
 drizzle/
+src/lib/art/
+static/icons/
+static/favicon.svg

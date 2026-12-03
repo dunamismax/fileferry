@@ -1,3 +1,6 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vitest/config';
 import adapter from '@sveltejs/adapter-node';
 import { sveltekit } from '@sveltejs/kit/vite';
@@ -10,6 +13,19 @@ const proxy = {
 	'/api': { target: backend, changeOrigin: true },
 	'/healthz': { target: backend, changeOrigin: true }
 };
+
+// Compute SHA-256 CSP hashes for any inline pre-paint <script> in src/app.html
+// (e.g. theme bootstrap) so script-src stays strict with zero 'unsafe-inline'.
+function appHtmlScriptHashes(): `sha256-${string}`[] {
+	const html = readFileSync(resolve(import.meta.dirname, 'src/app.html'), 'utf8');
+	const hashes: `sha256-${string}`[] = [];
+	for (const [, attrs, code] of html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)) {
+		if (/\ssrc=/.test(attrs)) continue;
+		const digest = createHash('sha256').update(code).digest('base64');
+		hashes.push(`sha256-${digest}`);
+	}
+	return hashes;
+}
 
 // SvelteKit's route announcer hides itself with an inline style attribute,
 // which our strict CSP (`style-src 'self'`) blocks. Strip the attribute and
@@ -42,7 +58,8 @@ export default defineConfig({
 			},
 			adapter: adapter(),
 			// Strict hash CSP: zero 'wasm-unsafe-eval', zero inline styles.
-			// SvelteKit adds the hash of its own startup script automatically.
+			// SvelteKit adds the hash of its own startup script automatically;
+			// appHtmlScriptHashes() whitelists the pre-paint theme bootstrap script.
 			// Caddy must never set CSP on HTML or asset responses (AGENTS.md §8).
 			csp: {
 				mode: 'hash',
@@ -50,7 +67,7 @@ export default defineConfig({
 					'default-src': ['self'],
 					'img-src': ['self', 'data:'],
 					'style-src': ['self'],
-					'script-src': ['self'],
+					'script-src': ['self', ...appHtmlScriptHashes()],
 					'connect-src': ['self'],
 					'object-src': ['none'],
 					'frame-ancestors': ['none'],

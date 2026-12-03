@@ -1,0 +1,180 @@
+/*
+ * FileFerry Tactile Vault theme tokens (Dark default + Light counterpart).
+ *
+ * Tailwind CSS 4 resets defaults via `--*: initial`, so responsive breakpoints
+ * MUST be explicitly redeclared below and asserted by `theme.spec.ts`
+ * (AGENTS.md §8).
+ */
+
+@theme {
+	--*: initial;
+
+	/* Explicitly redeclared responsive breakpoints (never remove). */
+	--breakpoint-sm: 40rem;
+	--breakpoint-md: 48rem;
+	--breakpoint-lg: 64rem;
+	--breakpoint-xl: 80rem;
+
+	/* Spacing scale base (Tailwind v4 spacing multiplier). */
+	--spacing: 0.25rem;
+
+	/* Typography stacks (zero third-party font requests). */
+	--font-sans:
+		'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+		sans-serif;
+	--font-mono:
+		'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono',
+		monospace;
+
+	/* Type scale. */
+	--text-xs: 0.75rem;
+	--text-xs--line-height: 1.1rem;
+	--text-sm: 0.875rem;
+	--text-sm--line-height: 1.35rem;
+	--text-base: 1rem;
+	--text-base--line-height: 1.55rem;
+	--text-lg: 1.125rem;
+	--text-lg--line-height: 1.65rem;
+	--text-xl: 1.25rem;
+	--text-xl--line-height: 1.75rem;
+	--text-2xl: 1.5rem;
+	--text-2xl--line-height: 1.95rem;
+	--text-3xl: 1.875rem;
+	--text-3xl--line-height: 2.25rem;
+	--text-4xl: 2.25rem;
+	--text-4xl--line-height: 2.6rem;
+
+	/* Radii. */
+	--radius-sm: 0.375rem;
+	--radius-md: 0.625rem;
+	--radius-lg: 0.875rem;
+	--radius-xl: 1.125rem;
+	--radius-full: 9999px;
+
+	/* Container widths. */
+	--container-sm: 24rem;
+	--container-md: 28rem;
+	--container-lg: 32rem;
+	--container-xl: 36rem;
+	--container-2xl: 42rem;
+	--container-3xl: 48rem;
+	--container-4xl: 56rem;
+	--container-5xl: 64rem;
+	--container-6xl: 72rem;
+}
+
+@theme inline {
+	--color-bg: var(--ff-bg);
+	--color-surface: var(--ff-surface);
+	--color-surface-raised: var(--ff-surface-raised);
+	--color-well: var(--ff-well);
+	--color-border: var(--ff-border);
+	--color-border-strong: var(--ff-border-strong);
+
+	--color-ink: var(--ff-ink);
+	--color-ink-secondary: var(--ff-ink-secondary);
+	--color-ink-muted: var(--ff-ink-muted);
+
+	--color-teal: var(--ff-teal);
+	--color-teal-solid: var(--ff-teal-solid);
+	--color-teal-on-solid: var(--ff-teal-on-solid);
+	--color-teal-soft: var(--ff-teal-soft);
+	--color-teal-soft-ink: var(--ff-teal-soft-ink);
+
+	--color-amber: var(--ff-amber);
+	--color-amber-soft: var(--ff-amber-soft);
+	--color-amber-soft-ink: var(--ff-amber-soft-ink);
+
+	--color-crimson: var(--ff-crimson);
+	--color-crimson-solid: var(--ff-crimson-solid);
+	--color-crimson-on-solid: var(--ff-crimson-on-solid);
+	--color-crimson-soft: var(--ff-crimson-soft);
+	--color-crimson-soft-ink: var(--ff-crimson-soft-ink);
+
+	--color-ok: var(--ff-ok);
+	--color-ok-soft: var(--ff-ok-soft);
+	--color-ok-soft-ink: var(--ff-ok-soft-ink);
+}
+
+:root,
+[data-theme='dark'] {
+	color-scheme: dark;
+
+	--ff-bg: #080c12;
+	--ff-surface: #0f1621;
+	--ff-surface-raised: #162030;
+	--ff-well: #090e15;
+	--ff-border: #243247;
+	--ff-border-strong: #3a5070;
+
+	--ff-ink: #eef4fa;
+	--ff-ink-secondary: #b4c5d8;
+	--ff-ink-muted: #8ca2bc;
+
+	--ff-teal: #2dd4bf;
+	--ff-teal-solid: #2dd4bf;
+	--ff-teal-solid-hover: #5eead4;
+	--ff-teal-on-solid: #041517;
+	--ff-teal-soft: #0d2a2d;
+	--ff-teal-soft-ink: #5eead4;
+
+	--ff-amber: #fbbf24;
+	--ff-amber-soft: #2a1d08;
+	--ff-amber-soft-ink: #fcd34d;
+
+	--ff-crimson: #f87171;
+	--ff-crimson-solid: #b91c1c;
+	--ff-crimson-solid-hover: #dc2626;
+	--ff-crimson-on-solid: #ffffff;
+	--ff-crimson-soft: #2d0f15;
+	--ff-crimson-soft-ink: #fca5a5;
+
+	--ff-ok: #34d399;
+	--ff-ok-soft: #0b281f;
+	--ff-ok-soft-ink: #6ee7b7;
+
+	--ff-shadow-card: 0 1px 0 0 rgb(255 255 255 / 0.04) inset, 0 12px 32px -18px rgb(0 0 0 / 0.75);
+	--ff-shadow-well: 0 2px 6px 0 rgb(0 0 0 / 0.45) inset;
+	--ff-bay-grid: radial-gradient(circle at 1px 1px, rgb(140 162 188 / 0.14) 1px, transparent 0);
+}
+
+[data-theme='light'] {
+	color-scheme: light;
+
+	--ff-bg: #f3f6fa;
+	--ff-surface: #ffffff;
+	--ff-surface-raised: #e8eff6;
+	--ff-well: #dfe8f2;
+	--ff-border: #c2d1e0;
+	--ff-border-strong: #7c95b0;
+
+	--ff-ink: #0c1724;
+	--ff-ink-secondary: #283b50;
+	--ff-ink-muted: #475d75;
+
+	--ff-teal: #0c6e67;
+	--ff-teal-solid: #0c6e67;
+	--ff-teal-solid-hover: #095953;
+	--ff-teal-on-solid: #ffffff;
+	--ff-teal-soft: #d8f3ef;
+	--ff-teal-soft-ink: #09524d;
+
+	--ff-amber: #92400e;
+	--ff-amber-soft: #fef3c7;
+	--ff-amber-soft-ink: #78350f;
+
+	--ff-crimson: #b91c1c;
+	--ff-crimson-solid: #b91c1c;
+	--ff-crimson-solid-hover: #991b1b;
+	--ff-crimson-on-solid: #ffffff;
+	--ff-crimson-soft: #fee2e2;
+	--ff-crimson-soft-ink: #991b1b;
+
+	--ff-ok: #046c4e;
+	--ff-ok-soft: #d1fae5;
+	--ff-ok-soft-ink: #065f46;
+
+	--ff-shadow-card: 0 1px 0 0 rgb(255 255 255 / 0.9) inset, 0 10px 26px -18px rgb(12 23 36 / 0.18);
+	--ff-shadow-well: 0 1px 4px 0 rgb(12 23 36 / 0.08) inset;
+	--ff-bay-grid: radial-gradient(circle at 1px 1px, rgb(71 93 117 / 0.16) 1px, transparent 0);
+}

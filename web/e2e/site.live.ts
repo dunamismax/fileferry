@@ -25,7 +25,7 @@ test('serves the app with strict CSP, security headers, 304 CSP preservation, an
 
 	const policy = headers['content-security-policy'];
 	expect(policy).toContain("default-src 'self'");
-	expect(policy).toMatch(/script-src 'self' 'sha256-[^']+';/);
+	expect(policy).toMatch(/script-src 'self'(?: 'sha256-[^']+')+;/);
 	expect(policy).toContain("style-src 'self'");
 	expect(policy).not.toContain('wasm-unsafe-eval');
 	expect(policy).not.toContain('unsafe-inline');

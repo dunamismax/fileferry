@@ -1,0 +1,328 @@
+/*
+ * FileFerry Tactile Vault component kit: vault cards, cargo drop bay states,
+ * tactile buttons, status tags, progress bars, monospaced LCD readouts, and
+ * form fields. Uses CSS variables from `theme.css` so Dark and Light themes
+ * switch cleanly without inline styles or infinite transform animations.
+ */
+
+@layer components {
+	.ff-card {
+		background-color: var(--ff-surface);
+		border: 1px solid var(--ff-border);
+		border-radius: var(--radius-lg);
+		box-shadow: var(--ff-shadow-card);
+		color: var(--ff-ink);
+	}
+
+	.ff-card-raised {
+		background-color: var(--ff-surface-raised);
+		border: 1px solid var(--ff-border);
+		border-radius: var(--radius-lg);
+		color: var(--ff-ink);
+	}
+
+	.ff-bay {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 0.875rem;
+		min-height: 15rem;
+		padding: 2rem 1.5rem;
+		background-color: var(--ff-surface);
+		background-image: var(--ff-bay-grid);
+		background-size: 20px 20px;
+		border: 2px dashed var(--ff-border-strong);
+		border-radius: var(--radius-xl);
+		box-shadow: var(--ff-shadow-card);
+		color: var(--ff-ink);
+		text-align: center;
+		transition:
+			border-color 140ms ease,
+			background-color 140ms ease;
+	}
+
+	.ff-bay:hover {
+		border-color: var(--ff-teal);
+	}
+
+	.ff-bay[data-dragging='true'],
+	.ff-bay[data-state='active'] {
+		border-style: solid;
+		border-color: var(--ff-teal);
+		background-color: var(--ff-teal-soft);
+	}
+
+	.ff-bay[data-state='error'] {
+		border-style: solid;
+		border-color: var(--ff-crimson);
+		background-color: var(--ff-crimson-soft);
+	}
+
+	.ff-btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.5rem;
+		min-height: 2.75rem;
+		padding: 0.625rem 1.125rem;
+		border: 1px solid transparent;
+		border-radius: var(--radius-md);
+		font-family: var(--font-sans);
+		font-size: 0.9375rem;
+		font-weight: 600;
+		line-height: 1.25;
+		text-decoration: none;
+		cursor: pointer;
+		user-select: none;
+		transition:
+			background-color 120ms ease,
+			border-color 120ms ease,
+			color 120ms ease;
+	}
+
+	.ff-btn:disabled {
+		cursor: not-allowed;
+		opacity: 0.55;
+	}
+
+	.ff-btn-primary {
+		background-color: var(--ff-teal-solid);
+		border-color: var(--ff-teal-solid);
+		color: var(--ff-teal-on-solid);
+	}
+
+	.ff-btn-primary:hover:not(:disabled) {
+		background-color: var(--ff-teal-solid-hover);
+		border-color: var(--ff-teal-solid-hover);
+	}
+
+	.ff-btn-secondary {
+		background-color: var(--ff-surface-raised);
+		border-color: var(--ff-border-strong);
+		color: var(--ff-ink);
+	}
+
+	.ff-btn-secondary:hover:not(:disabled) {
+		border-color: var(--ff-teal);
+		color: var(--ff-teal);
+	}
+
+	.ff-btn-danger {
+		background-color: var(--ff-crimson-solid);
+		border-color: var(--ff-crimson-solid);
+		color: var(--ff-crimson-on-solid);
+	}
+
+	.ff-btn-danger:hover:not(:disabled) {
+		background-color: var(--ff-crimson-solid-hover);
+		border-color: var(--ff-crimson-solid-hover);
+	}
+
+	.ff-btn-ghost {
+		background-color: transparent;
+		border-color: var(--ff-border);
+		color: var(--ff-ink-secondary);
+	}
+
+	.ff-btn-ghost:hover:not(:disabled) {
+		background-color: var(--ff-surface-raised);
+		border-color: var(--ff-border-strong);
+		color: var(--ff-ink);
+	}
+
+	.ff-tag {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.375rem;
+		padding: 0.25rem 0.625rem;
+		border: 1px solid transparent;
+		border-radius: var(--radius-full);
+		font-family: var(--font-mono);
+		font-size: 0.75rem;
+		font-weight: 600;
+		letter-spacing: 0.03em;
+		line-height: 1.25;
+		text-transform: uppercase;
+		white-space: nowrap;
+	}
+
+	.ff-tag-neutral {
+		background-color: var(--ff-surface-raised);
+		border-color: var(--ff-border);
+		color: var(--ff-ink-secondary);
+	}
+
+	.ff-tag-teal {
+		background-color: var(--ff-teal-soft);
+		border-color: var(--ff-teal);
+		color: var(--ff-teal-soft-ink);
+	}
+
+	.ff-tag-amber {
+		background-color: var(--ff-amber-soft);
+		border-color: var(--ff-amber);
+		color: var(--ff-amber-soft-ink);
+	}
+
+	.ff-tag-crimson {
+		background-color: var(--ff-crimson-soft);
+		border-color: var(--ff-crimson);
+		color: var(--ff-crimson-soft-ink);
+	}
+
+	.ff-tag-ok {
+		background-color: var(--ff-ok-soft);
+		border-color: var(--ff-ok);
+		color: var(--ff-ok-soft-ink);
+	}
+
+	.ff-lcd {
+		display: block;
+		padding: 0.75rem 1rem;
+		background-color: var(--ff-well);
+		border: 1px solid var(--ff-border);
+		border-radius: var(--radius-md);
+		box-shadow: var(--ff-shadow-well);
+		color: var(--ff-ink);
+		font-family: var(--font-mono);
+		font-size: 0.875rem;
+		font-variant-numeric: tabular-nums;
+		line-height: 1.5;
+		overflow-x: auto;
+	}
+
+	.ff-lcd-value {
+		font-family: var(--font-mono);
+		font-variant-numeric: tabular-nums;
+		font-weight: 600;
+		color: var(--ff-ink);
+	}
+
+	.ff-lcd-label {
+		font-family: var(--font-mono);
+		font-size: 0.75rem;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--ff-ink-muted);
+	}
+
+	/* Native <progress> styled as a segmented vault meter (zero inline style). */
+	.ff-meter {
+		display: block;
+		width: 100%;
+		height: 0.625rem;
+		appearance: none;
+		border: 1px solid var(--ff-border);
+		border-radius: var(--radius-full);
+		background-color: var(--ff-well);
+		overflow: hidden;
+	}
+
+	.ff-meter::-webkit-progress-bar {
+		background-color: var(--ff-well);
+		border-radius: var(--radius-full);
+	}
+
+	.ff-meter::-webkit-progress-value {
+		background-color: var(--ff-teal-solid);
+		border-radius: var(--radius-full);
+		transition: width 160ms ease;
+	}
+
+	.ff-meter::-moz-progress-bar {
+		background-color: var(--ff-teal-solid);
+		border-radius: var(--radius-full);
+	}
+
+	.ff-meter-segments {
+		display: grid;
+		grid-template-columns: repeat(10, minmax(0, 1fr));
+		gap: 0.25rem;
+	}
+
+	.ff-meter-segment {
+		height: 0.5rem;
+		border-radius: var(--radius-sm);
+		background-color: var(--ff-well);
+		border: 1px solid var(--ff-border);
+	}
+
+	.ff-meter-segment[data-filled='true'] {
+		background-color: var(--ff-teal-solid);
+		border-color: var(--ff-teal-solid);
+	}
+
+	.ff-meter-segment[data-warn='true'] {
+		background-color: var(--ff-amber);
+		border-color: var(--ff-amber);
+	}
+
+	.ff-field-label {
+		display: block;
+		margin-bottom: 0.375rem;
+		font-size: 0.875rem;
+		font-weight: 600;
+		color: var(--ff-ink-secondary);
+	}
+
+	.ff-field,
+	.ff-select {
+		display: block;
+		width: 100%;
+		min-height: 2.75rem;
+		padding: 0.625rem 0.875rem;
+		background-color: var(--ff-well);
+		border: 1px solid var(--ff-border-strong);
+		border-radius: var(--radius-md);
+		box-shadow: var(--ff-shadow-well);
+		color: var(--ff-ink);
+		font-family: var(--font-sans);
+		font-size: 0.9375rem;
+		line-height: 1.4;
+		transition: border-color 120ms ease;
+	}
+
+	.ff-field::placeholder {
+		color: var(--ff-ink-muted);
+	}
+
+	.ff-field:hover,
+	.ff-select:hover {
+		border-color: var(--ff-teal);
+	}
+
+	.ff-field[aria-invalid='true'] {
+		border-color: var(--ff-crimson);
+	}
+
+	.ff-alert {
+		display: flex;
+		align-items: flex-start;
+		gap: 0.75rem;
+		padding: 0.875rem 1rem;
+		border: 1px solid var(--ff-border);
+		border-radius: var(--radius-md);
+		font-size: 0.875rem;
+		line-height: 1.5;
+	}
+
+	.ff-alert-teal {
+		background-color: var(--ff-teal-soft);
+		border-color: var(--ff-teal);
+		color: var(--ff-teal-soft-ink);
+	}
+
+	.ff-alert-amber {
+		background-color: var(--ff-amber-soft);
+		border-color: var(--ff-amber);
+		color: var(--ff-amber-soft-ink);
+	}
+
+	.ff-alert-crimson {
+		background-color: var(--ff-crimson-soft);
+		border-color: var(--ff-crimson);
+		color: var(--ff-crimson-soft-ink);
+	}
+}
