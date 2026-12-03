@@ -107,6 +107,10 @@ export class SiteServer {
 		await this.#web.stop();
 	}
 
+	get output(): string {
+		return this.#web.output;
+	}
+
 	async restart(): Promise<void> {
 		await this.stop();
 		await this.start();

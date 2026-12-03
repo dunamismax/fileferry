@@ -10,6 +10,7 @@ jobs:
     outputs:
       quick: ${{ steps.diff.outputs.quick }}
       e2e: ${{ steps.diff.outputs.e2e }}
+      crypto: ${{ steps.diff.outputs.crypto }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -116,4 +117,39 @@ jobs:
           path: |
             web/playwright-report/
             web/test-results/
+          retention-days: 7
+
+  crypto:
+    needs: changes
+    if: needs.changes.outputs.crypto == 'true'
+    name: crypto (${{ matrix.browser }})
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: web/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: web/.node-version
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
+      - run: pnpm crypto:check --project ${{ matrix.browser }}
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-crypto-${{ matrix.browser }}
+          path: |
+            web/playwright-report-crypto/
+            web/test-results-crypto/
           retention-days: 7

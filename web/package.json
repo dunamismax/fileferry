@@ -14,7 +14,7 @@
 	},
 	"scripts": {
 		"dev": "vite dev",
-		"build": "vite build && vite build --config vite.server.config.ts && node scripts/check-inline-code.js",
+		"build": "vite build && vite build --config vite.server.config.ts && node scripts/crypto-files.js && node scripts/check-inline-code.js",
 		"start": "node build/start.js",
 		"preview": "vite preview",
 		"prepare": "svelte-kit sync || echo ''",
@@ -25,6 +25,7 @@
 		"test:watch": "vitest",
 		"e2e": "playwright test",
 		"e2e:live": "playwright test --config playwright.live.config.ts",
+		"crypto:check": "playwright test --config playwright.crypto.config.ts",
 		"art": "node scripts/art/run.js",
 		"visual": "playwright test --config playwright.visual.config.ts",
 		"visual:compare": "node scripts/visual-compare.ts",
