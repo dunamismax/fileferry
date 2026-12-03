@@ -1,0 +1,101 @@
+# fileferry.app: installed as /etc/caddy/sites/fileferry.app.caddy by
+# deploy/update.sh and loaded by the host Caddyfile (`import /etc/caddy/sites/*.caddy`).
+#
+# Everything is served by fileferry-web.service on 127.0.0.1:4327 (Q-1).
+# The Node server sets page Cache-Control headers and SvelteKit's hash-mode CSP
+# (omitting CSP on 304 so Chromium keeps the cached page's script hash).
+# Caddy MUST NEVER set Content-Security-Policy on HTML or asset responses —
+# only on /api/* and Caddy's own error pages (AGENTS.md §8).
+#
+# Check: caddy-apply --check fileferry.app deploy/fileferry.app.caddy
+# Install and reload only through caddy-apply inside with-deploy-lock.
+
+www.fileferry.app {
+	redir https://fileferry.app{uri} permanent
+}
+
+fileferry.app {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		# Default Referrer-Policy only when Node did not set one, preserving
+		# `no-referrer` on `/d/*` download pages (D-2).
+		?Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+
+	# Per-IP rate limits at the edge; the app also enforces per-network
+	# (IPv4 + IPv6 /64) keyed-hash limits internally.
+	rate_limit {
+		zone ff_transfers_create {
+			match {
+				method POST
+				path /api/transfers
+			}
+			key {remote_host}
+			events 30
+			window 1m
+		}
+		zone ff_transfers_claim {
+			match {
+				method POST
+				path /api/transfers/*/claim
+			}
+			key {remote_host}
+			events 60
+			window 1m
+		}
+		zone ff_transfers_meta {
+			match {
+				method GET
+				path /api/transfers/*/meta
+			}
+			key {remote_host}
+			events 120
+			window 1m
+		}
+	}
+
+	# Chunk upload/download proxy route: 5 MiB plaintext + AES-GCM tag + framing,
+	# streamed immediately without buffering (`flush_interval -1`).
+	handle /api/transfers/*/chunks/* {
+		request_body {
+			max_size 10MB
+		}
+		header Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+		reverse_proxy 127.0.0.1:4327 {
+			flush_interval -1
+		}
+	}
+
+	# Default JSON API routes capped at 64 KiB (AGENTS.md §11).
+	handle /api/* {
+		request_body {
+			max_size 64KB
+		}
+		header Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+		reverse_proxy 127.0.0.1:4327
+	}
+
+	# Pages and assets: Caddy must NOT attach CSP here (preserves 304 hash CSP).
+	handle {
+		request_body {
+			max_size 64KB
+		}
+		reverse_proxy 127.0.0.1:4327
+	}
+
+	handle_errors 502 503 504 {
+		header Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+		header Content-Type "text/plain; charset=utf-8"
+		header Cache-Control "no-store"
+		respond "FileFerry is restarting. Try again in a minute." 503
+	}
+
+	# Zero access log: logging would record visitor IPs and `/d/<id>` paths,
+	# which FileFerry never retains (D-2).
+}

@@ -24,6 +24,7 @@
 		"test": "vitest --run",
 		"test:watch": "vitest",
 		"e2e": "playwright test",
+		"e2e:live": "playwright test --config playwright.live.config.ts",
 		"db:generate": "drizzle-kit generate",
 		"db:migrate": "node scripts/db-migrate.ts"
 	},

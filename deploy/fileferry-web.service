@@ -1,0 +1,74 @@
+# FileFerry web server (SvelteKit 3 + custom API on Node 26, D-7): installed
+# as /etc/systemd/system/fileferry-web.service by deploy/update.sh.
+#
+# Runs the current release in /srv/fileferry.app/current on loopback
+# (127.0.0.1:4327, Q-1) on the host's pinned Node 26 (/opt/node-26).
+#
+# deploy/update.sh starts a transient copy as fileferry-web-candidate on a free
+# port in 4400-4499 before every deploy: it rewrites /srv/fileferry.app/current
+# and PORT=4327, adding FILEFERRY_CANDIDATE=1 beside the port. Keep HOST and
+# PORT on one Environment= line and name the release only as
+# /srv/fileferry.app/current.
+[Unit]
+Description=FileFerry web and API server (fileferry.app)
+Documentation=https://github.com/dunamismax/fileferry
+After=network-online.target postgresql.service
+Wants=network-online.target postgresql.service
+ConditionPathExists=/srv/fileferry.app/current/build/start.js
+StartLimitIntervalSec=120
+StartLimitBurst=5
+
+[Service]
+Type=simple
+DynamicUser=yes
+User=fileferry-web
+Group=fileferry-web
+WorkingDirectory=/srv/fileferry.app/current
+ExecStart=/opt/node-26/bin/node /srv/fileferry.app/current/build/start.js
+Environment=NODE_ENV=production HOST=127.0.0.1 PORT=4327 ORIGIN=https://fileferry.app
+Environment=FILEFERRY_MODE=hosted
+Environment=SHUTDOWN_TIMEOUT=10
+# Local encrypted ciphertext blob storage (mode 0700, excluded from backups).
+# Systemd manages /var/lib/private/fileferry/blobs and symlinks /var/lib/fileferry/blobs.
+StateDirectory=fileferry/blobs
+StateDirectoryMode=0700
+Environment=FILEFERRY_BLOB_DIR=/var/lib/fileferry/blobs
+# DATABASE_URL for the fileferry_web role, from deploy/setup-database.sh.
+EnvironmentFile=/etc/web-apps/fileferry/web.env
+# Optional hosted settings (Google OAuth, Stripe, R2) added in later phases.
+EnvironmentFile=-/etc/web-apps/fileferry/app.env
+# Site secret for keyed network hashing & signing (root-only on disk; passed
+# read-only to the dynamic user via LoadCredential).
+LoadCredential=secret:/var/lib/fileferry/secret
+Environment=FILEFERRY_SECRET_FILE=%d/secret
+Restart=on-failure
+RestartSec=2
+TimeoutStopSec=15
+SyslogIdentifier=fileferry-web
+
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+# No MemoryDenyWriteExecute: V8 JIT needs writable, executable pages.
+SystemCallArchitectures=native
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+MemoryHigh=256M
+MemoryMax=512M
+TasksMax=128
+
+[Install]
+WantedBy=multi-user.target
