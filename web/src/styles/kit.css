@@ -325,4 +325,14 @@
 		border-color: var(--ff-crimson);
 		color: var(--ff-crimson-soft-ink);
 	}
+
+	/* Off-screen download frame/anchor for Service Worker and Blob downloads (zero inline styles). */
+	.ff-download-frame {
+		border: 0;
+		height: 1px;
+		left: -9999px;
+		position: fixed;
+		top: -9999px;
+		width: 1px;
+	}
 }
