@@ -371,7 +371,7 @@ Pin every version exact (`saveExact: true`, `engineStrict: true`, `--frozen-lock
 | SvelteKit, Svelte | `3.4.0`, `5.58.1` | `web/package.json`, with `@sveltejs/adapter-node` `6.0.5` |
 | Tailwind CSS | `4.3.5` | `web/package.json` (`@tailwindcss/vite`) |
 | TypeScript, Vite, Vitest | `6.0.3`, `8.3.8`, `5.1.1` | `web/package.json` |
-| Playwright, axe | `1.65.1`, `4.14.1` | `web/package.json` (Chromium, Firefox, WebKit) |
+| Playwright, axe | `1.65.1`, `4.14.0` | `web/package.json` (Chromium, Firefox, WebKit) |
 | Drizzle ORM, drizzle-kit, pg | `0.45.4`, `0.31.11`, `8.23.1` | `web/package.json` |
 | jose | exact pin | `web/package.json` (Google OIDC JWKS `id_token` verification, Phase 4) |
 | Valibot | `1.5.0` | `web/package.json` (server-only request validation) |
