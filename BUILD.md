@@ -10,9 +10,9 @@ What needs to be built from Phase 0 scaffolding through the 1.0 web launch (and 
 
 | | |
 | --- | --- |
-| **Current phase** | [Phase 2 · Transfer engine, storage, and atomic burn-after-download](#phase-2--transfer-engine-storage-and-atomic-burn-after-download) — Phase 0 (`P0.1`–`P0.5`) and Phase 1 (`P1.1`–`P1.5`) closed and archived; `P2.1`–`P2.4` committed, pushed (`8559b2e`), and deployed live (`e66df14`, awaiting CI run `47131470259` to tick Phase 2 closed and archive `P2.1`–`P2.4`); ready to start **Phase 3 (`P3.1`)**. |
-| **Next step** | Orient by checking CI run `47131470259` (`gh run list --limit 3`), tick Phase 2 closed and archive `P2.1`–`P2.4` to `docs/build-history.md` once green, then start **Phase 3**: **`P3.1`** (Instant Encrypted Cargo Bay `/` and resumable parallel upload telemetry), **`P3.2`** (Share Card, split-channel copy, on-device QR, Burn Now, and local history), and **`P3.3`** (Zero-Knowledge Recipient Experience `/d/[id]`). |
-| **In progress** | None. |
+| **Current phase** | [Phase 3 · The Svelte 5 web app](#phase-3--the-svelte-5-web-app) — Phases 0–2 closed (CI `47131470259` green) and archived in `docs/build-history.md`. |
+| **Next step** | Complete **`P3.1`** (Instant Encrypted Cargo Bay `/` and resumable parallel upload telemetry), **`P3.2`** (Share Card, split-channel copy, on-device QR, Burn Now, and local history), and **`P3.3`** (Zero-Knowledge Recipient Experience `/d/[id]`). |
+| **In progress** | `P3.1` — Instant Encrypted Cargo Bay (`/`) and resumable parallel upload telemetry (2026-12-04). |
 | **Background run** | None. |
 | **Blockers** | None for Phases 0–3 (standing approvals in `D-14` clear pushes and `ubuntu-vm` deploys). **Remaining owner gates ahead:** (1) `P4.1` / `P4.2` live Google OAuth client credentials & live Stripe $9/mo Pro keys/webhook on `ubuntu-vm` (`Q-3`, `Q-4` — all code & tests run locally via mocked OIDC/webhook harnesses without blocking); (2) `P5.2` optional Cloudflare R2 credentials (`Q-2`); (3) `P6.2` `v1.0.0` tag & release notes. |
 | **Live site** | `https://fileferry.app` live on `ubuntu-vm` (`127.0.0.1:4327`, systemd `fileferry-web.service` + zero-access-log Caddy) at `e66df14` (`status: ok`, `database: ok`, `storage: ok`; `/d/*` verified `200`, `noindex, nofollow`, `no-referrer`, strict hash CSP; `pnpm e2e:live` 6/6 green). |
@@ -91,7 +91,7 @@ Build on these; change one only with the owner's explicit approval.
 
 - [x] **Phase 0 · Foundation, scaffold, visual kit, and live infrastructure.** Repository bootstrap, MIT license, fast path-filtered CI, PostgreSQL 18 + Drizzle schema, custom Node API server skeleton, live `fileferry.app` shell on `ubuntu-vm`, and the Dark + Light tactile vault visual kit (`pnpm art`).
 - [x] **Phase 1 · Zero-knowledge crypto engine and Container v1.** FileFerry Container v1 spec (`docs/crypto.md`), HKDF key hierarchy, 5 MiB STREAM AES-256-GCM in a Web Worker, optional PBKDF2 passphrase, 4-word BIP-39 code, multi-file encrypted manifest & streaming ZIP, zero-RAM streaming downloads (FS Access API + zero-cache Service Worker), canonical test vectors, `/crypto-files.json`, and automated network-tap proofs (`pnpm crypto:check`).
-- [ ] **Phase 2 · Transfer engine, storage, and atomic burn-after-download.** Pluggable `LocalDiskBlobStore` + pure-Node SigV4 `S3BlobStore` (R2/S3/MinIO), resumable chunked transfer API, atomic PostgreSQL burn-after-download leases + race proofs (`races.spec.ts`), orphan/expiry reaper, and abuse/rate-limit protection.
+- [x] **Phase 2 · Transfer engine, storage, and atomic burn-after-download.** Pluggable `LocalDiskBlobStore` + pure-Node SigV4 `S3BlobStore` (R2/S3/MinIO), resumable chunked transfer API, atomic PostgreSQL burn-after-download leases + race proofs (`races.spec.ts`), orphan/expiry reaper, and abuse/rate-limit protection.
 - [ ] **Phase 3 · The Svelte 5 web app.** Full-viewport Encrypted Cargo Bay (`/`), resumable parallel upload telemetry, Share Card + QR + split-channel copy + local history, zero-knowledge `/d/[id]` recipient experience (folder tree, single-file & streaming ZIP downloads, safe opt-in preview, tamper/burn states, telemetry sheet), WCAG 2.2 AA accessibility & PWA, and SSR public pages.
 - [ ] **Phase 4 · Pro accounts ($9/mo), Stripe billing, dashboard, and CLI.** Optional Sign in with Google OAuth 2.0/OIDC (PKCE, disabled by default for self-hosters), Stripe $9/mo Checkout/Portal/webhooks, Pro zero-knowledge active-transfer dashboard + scoped API keys, and the official `fileferry` CLI sharing Container v1 crypto.
 - [ ] **Phase 5 · 60-second MIT/Docker self-hosting and operations hardening.** Turnkey Docker Compose kit (`deploy/docker/`) with prebuilt multi-arch GHCR images and `./doctor.sh`, observability & verified DB-only backup restore drill (excluding blobs), optional R2 production wiring, load benchmarks (`pnpm transfer:load`), security audit, and the single batched owner verification session (`P5.4`).
@@ -118,52 +118,7 @@ Build on these; change one only with the owner's explicit approval.
 
 ## Phase 2 · Transfer engine, storage, and atomic burn-after-download
 
-**Goal:** Build the authoritative server-side transfer lifecycle, pluggable local-disk and pure-Node SigV4 S3/R2 storage backends, atomic burn-after-download leases proven under high concurrency, orphan/expiry reaping, and multi-layer abuse protection.
-
-**Exit criteria**
-- [x] Every step `P2.1`–`P2.4` is ticked.
-- [x] `races.spec.ts` passes under randomized concurrency proving zero double-downloads on burn-after-1 links (20 concurrent claims = 1 winner / 19 `410 Gone`, 25 concurrent claims on `maxDownloads=3` = 3 winners / 22 `410 Gone`, mid-download `DELETE` invalidates active lease immediately; CI run `47131470259` pending to close Phase 2).
-- [x] Both `LocalDiskBlobStore` and `S3BlobStore` (against mock/local S3 endpoint) pass full upload -> range/chunk download -> immediate delete verification.
-
-- [x] **P2.1 · Pluggable `BlobStore` (`LocalDiskBlobStore` + pure-Node SigV4 `S3BlobStore`)** · Depends on: P0.3
-  - [x] Define `BlobStore` interface (`web/src/lib/server/storage/blob-store.ts`): `putChunk`, `getChunkStream`, `deleteTransfer`, `presignUploadChunk?`, `presignDownloadChunk?`, `healthCheck`, and `mode` (`proxy | direct`).
-  - [x] Implement `LocalDiskBlobStore` (`local-disk.ts`): stores chunks at `<root>/<prefix>/<transferId>/<index>.bin`, writes via temp file + atomic `rename`, enforces exact byte-length bounds and strict path validation (zero path traversal), streams reads with backpressure (`fs.createReadStream`), removes all chunk files and empty parent dirs on `deleteTransfer`, and verifies writability in `healthCheck`.
-  - [x] Implement `S3BlobStore` (`s3-sigv4.ts`): pure `node:crypto` AWS Signature Version 4 (zero AWS SDK bloat) compatible with Cloudflare R2, AWS S3, Backblaze B2, and MinIO; supports both presigned PUT/GET URLs (for direct browser-to-bucket 5 MiB chunk streaming!) and server-side batch deletion (`DeleteObjects`). Wire dynamic `connect-src` addition of `STORAGE_PUBLIC_ORIGIN` in `hooks.server.ts` ONLY when direct S3 mode is enabled.
-  - [x] Verify both implementations with unit & integration tests (including SigV4 canonical test vectors, partial-write cleanup, missing-chunk 404, and full mock S3 server round-trip).
-  - Evidence: `347e177` — `storage/blob-store.ts`, `local-disk.ts`, `s3-sigv4.ts`, `storage/index.ts`, `csp.ts` + `hooks.server.ts` dynamic `connect-src`, verified by `local-disk.spec.ts` (5/5), `s3-sigv4.spec.ts` (5/5 incl. 3 official AWS SigV4 canonical vectors + live mock S3 round-trip with presigned PUT/GET and paginated `ListObjectsV2` + `DeleteObjects`), and `csp.spec.ts` (3/3).
-  - CI: pending (run `47131470259`)
-  - Deployed: `e66df14` (`https://fileferry.app`)
-
-- [x] **P2.2 · Resumable chunked transfer API (`protocol-v1.ts` + `transfers/service.ts`)** · Depends on: P2.1, P0.2
-  - [x] Add transfer lifecycle endpoints in `web/server/api.ts`, `web/src/lib/protocol-v1.ts`, `web/src/lib/server/api/protocol.ts`, and `docs/protocol.md`:
-    - `POST /api/transfers` — validates tier limits (size, chunkCount, retention, maxDownloads), creates `uploading` transfer row with 128-bit base62/base64url `transferId`, stores `authHash` (`SHA-256("fileferry-v1-auth-hash:" || K_auth)`), generates 256-bit `ownerToken` (returning raw token once, storing `ownerTokenHash`), and returns upload mode (`proxy` or presigned chunk URLs).
-    - `PUT /api/transfers/:id/chunks/:index` (proxy mode) and `POST /api/transfers/:id/chunks/:index/confirm` (direct S3 mode) — requires valid `X-FileFerry-Owner`, enforces `<= 5 MiB + 16 B` ciphertext size and chunk index bounds, idempotent for safe retries/resume, records row in `transfer_chunks`.
-    - `GET /api/transfers/:id/status` (owner-authenticated) — returns uploaded chunk indices for resumable upload recovery after network drop.
-    - `POST /api/transfers/:id/complete` — requires valid `X-FileFerry-Owner`, verifies all `0..chunkCount-1` chunks exist, stores `encryptedManifest` + `manifestIv`, atomically transitions status to `ready`.
-    - `GET /api/transfers/:id/meta` — requires `X-FileFerry-Auth` (`K_auth`, constant-time verified against `auth_hash`; increments `failed_auth_attempts` and locks/burns after 10 failures), returns encrypted manifest, `chunkCount`, `totalCiphertextBytes`, `downloadsRemaining`, `expiresAt`, `requiresPassphrase` — NEVER increments `downloads_used`.
-    - `DELETE /api/transfers/:id` — requires `X-FileFerry-Owner` (or authenticated Pro owner in Phase 4), immediately marks `burned`, invalidates active leases, and deletes ciphertext blobs from `BlobStore`.
-  - [x] Verify full upload, resume-after-partial-upload, auth refusal, 10-failure lockout, and owner early burn in `*.db.spec.ts` and Playwright API tests.
-  - Evidence: `39b06b3`, `8559b2e` — `protocol-v1.ts` + compile-time verified `api/protocol.ts`, `transfers/service.ts`, `server/api.ts` (6 MiB chunk PUT cap + streaming binary responses), `api/runtime.ts`, `docs/protocol.md` + `docs/crypto.md` §4.3, verified by `service.db.spec.ts` (3/3 PG18) and `e2e/api.e2e.ts` against `node build/start.js`.
-  - CI: pending (run `47131470259`)
-  - Deployed: `e66df14` (`https://fileferry.app`)
-
-- [x] **P2.3 · Atomic burn-after-download leases, concurrency race proofs, and background reaper** · Depends on: P2.2
-  - [x] Implement `POST /api/transfers/:id/claim`: verifies `X-FileFerry-Auth`, atomically executes `UPDATE transfers SET downloads_used = downloads_used + 1 WHERE id = $1 AND status = 'ready' AND expires_at > now() AND (max_downloads IS NULL OR downloads_used < max_downloads) RETURNING ...`, inserts a signed time-bounded `download_leases` row (15 min minimum, scaling cleanly up to 2 h for multi-GB transfers), and returns the lease token (plus presigned chunk GET URLs in direct S3 mode).
-  - [x] Implement `GET /api/transfers/:id/chunks/:index` (proxy mode): validates signed `X-FileFerry-Lease` (not expired, not acked, transfer not manually burned), streams ciphertext chunk with `Cache-Control: no-store`.
-  - [x] Implement `POST /api/transfers/:id/ack`: marks lease acked; if `downloads_used >= max_downloads` and zero un-acked active leases remain, transitions transfer to `burned` and deletes all blobs immediately.
-  - [x] Build `web/src/lib/server/transfers/reaper.ts` (disabled in `FILEFERRY_CANDIDATE=1`!): runs on startup and every 60 s to purge expired transfers, burned transfers with elapsed leases, and abandoned `uploading` transfers older than 24 h, verifying blobs are removed from `BlobStore`.
-  - [x] Write `web/src/lib/server/transfers/races.spec.ts` proving under 20 concurrent `claim` calls on a burn-after-1 transfer that **exactly 1** succeeds and 19 receive `410 Gone`, and concurrent `DELETE` (burn) during an active lease immediately invalidates subsequent chunk reads.
-  - Evidence: `ef0ca54` — `transfers/leases.ts` (`fileferry-v1-lease:` HMAC, 15m–2h scaling), `transfers/reaper.ts` (strict candidate no-op), `service.ts` (`claimTransfer`, `getChunkStream`, `presignDownloadChunk`, `ackTransfer`), `races.spec.ts` (4/4 PG18 concurrency & reaper proofs), and full HTTP claim->stream->decrypt->ack->burn test in `e2e/api.e2e.ts`.
-  - CI: pending (run `47131470259`)
-  - Deployed: `e66df14` (`https://fileferry.app`)
-
-- [x] **P2.4 · Per-network rate limits, anonymous quotas, and leak-free `/d/*` metadata** · Depends on: P2.3
-  - [x] Enforce layered rate limits keyed by `networkOf` (IPv4 + IPv6 `/64` keyed hash) for transfer creation, chunk uploads, `K_auth` checks, and `claim` calls; enforce anonymous daily transfer count & active-byte quotas (configurable via env, generous for real users, stopping storage-fill abuse).
-  - [x] Add server-side head writer (`serverHead`) for `/d/[id]` returning `X-Robots-Tag: noindex`, `<meta name="robots" content="noindex">`, `Referrer-Policy: no-referrer`, and generic leak-free OpenGraph tags ("Encrypted file via FileFerry — End-to-end encrypted transfer") regardless of whether the ID exists or is burned (zero oracle!).
-  - [x] Verify rate limits, quota enforcement, zero existence oracle on `/d/<random>`, and zero burn on social/bot HEAD/GET requests to `/d/[id]` in Vitest and Playwright.
-  - Evidence: `f79ae13`, `e66df14` — `api/limits.ts` (`createLayeredRateLimiters`: `create`, `chunks`, `auth`, `claim`), `transfers/quotas.ts` + `quotas.db.spec.ts` (2/2 PG18), `server/head.ts` (`serverHead`, `DOWNLOAD_PAGE_HEAD`) + `head.spec.ts` (2/2), zero-oracle `src/routes/d/[id]/+page.server.ts` + `+page.svelte` (strict CSP, zero overflow at 375px, WCAG 2.2 AA), and Playwright E2E checks (`e2e/api.e2e.ts`, `e2e/site.e2e.ts` 18/18 green).
-  - CI: pending (run `47131470259`)
-  - Deployed: `e66df14` (`https://fileferry.app`)
+*Closed (`P2.1`–`P2.4` complete, CI `47131470259` green, deployed to `https://fileferry.app`; archived word for word in `docs/build-history.md`).*
 
 ---
 
