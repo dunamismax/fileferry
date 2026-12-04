@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/Icon.svelte';
+	import RecentTransfers from '#lib/components/RecentTransfers.svelte';
+	import ShareCard from '#lib/components/ShareCard.svelte';
 	import { MAX_NOTE_LENGTH } from '#lib/crypto/manifest.js';
 	import { applyTheme, readTheme, type Theme } from '#lib/theme.js';
 	import {
@@ -14,6 +15,13 @@
 		glyphForFile,
 		readDroppedTransfer
 	} from '#lib/transfer/format.js';
+	import {
+		clearLocalHistory,
+		loadLocalHistory,
+		type LocalTransferRecord,
+		markLocalTransferBurned,
+		recordLocalTransfer
+	} from '#lib/transfer/history.js';
 	import { TransferUploader } from '#lib/transfer/uploader.svelte.js';
 
 	const uploader = new TransferUploader();
@@ -22,6 +30,8 @@
 	let dragDepth = $state(0);
 	let showPassphrase = $state(false);
 	let liveAnnouncement = $state('');
+	let localHistory = $state<LocalTransferRecord[]>([]);
+	let lastRecordedTransferId = $state<string | null>(null);
 	let fileInputEl = $state<HTMLInputElement | null>(null);
 	let folderInputEl = $state<HTMLInputElement | null>(null);
 
@@ -86,17 +96,37 @@
 		}))
 	);
 
-	const completedShareUrl = $derived.by(() => {
-		if (!uploader.completed) return '';
-		const origin = typeof window !== 'undefined' ? window.location.origin : '';
-		const path = resolve('/d/[id]', { id: uploader.completed.transferId });
-		return `${origin}${path}#k=${uploader.completed.shareSecret}`;
-	});
-
 	onMount(() => {
 		theme = readTheme();
+		localHistory = loadLocalHistory();
 		void uploader.loadConfig();
 	});
+
+	$effect(() => {
+		const done = uploader.completed;
+		if (done && done.transferId !== lastRecordedTransferId) {
+			lastRecordedTransferId = done.transferId;
+			localHistory = recordLocalTransfer({
+				transferId: done.transferId,
+				ownerToken: done.ownerToken,
+				label: done.primaryFilename,
+				totalSize: done.totalSize,
+				fileCount: done.fileCount,
+				maxDownloads: done.maxDownloads,
+				expiresAt: done.expiresAt,
+				createdAt: done.createdAt,
+				requiresPassphrase: done.requiresPassphrase
+			});
+		}
+	});
+
+	function handleLocalBurned(transferId: string): void {
+		localHistory = markLocalTransferBurned(transferId);
+	}
+
+	function handleClearHistory(): void {
+		localHistory = clearLocalHistory();
+	}
 
 	$effect(() => {
 		switch (uploader.phase) {
@@ -288,32 +318,11 @@
 		/>
 
 		{#if uploader.phase === 'complete' && uploader.completed}
-			<section class="ff-card flex flex-col gap-4 p-5 sm:p-6" aria-label="Transfer ready">
-				<div class="flex flex-wrap items-center justify-between gap-2">
-					<span class="ff-tag ff-tag-ok">
-						<Icon name="check" size="sm" />
-						<span>Encrypted &amp; Ready</span>
-					</span>
-					<span class="font-mono text-xs text-ink-muted">
-						{uploader.completed.fileCount}
-						{uploader.completed.fileCount === 1 ? 'file' : 'files'} ·
-						{formatBytes(uploader.completed.totalSize)}
-					</span>
-				</div>
-				<div class="ff-lcd break-all" data-testid="completed-share-url">
-					{completedShareUrl}
-				</div>
-				<p class="font-mono text-xs text-ink-secondary">
-					Safety code: <strong class="text-ink">
-						{uploader.completed.verifyWords.join(' · ')}
-					</strong>
-				</p>
-				<div class="flex flex-wrap gap-3">
-					<button type="button" class="ff-btn ff-btn-primary" onclick={() => uploader.reset()}>
-						Send another
-					</button>
-				</div>
-			</section>
+			<ShareCard
+				transfer={uploader.completed}
+				onBurned={handleLocalBurned}
+				onReset={() => uploader.reset()}
+			/>
 		{:else if isTransferActive}
 			<section class="ff-card flex flex-col gap-5 p-5 sm:p-6" aria-label="Active encrypted upload">
 				<div class="flex flex-wrap items-center justify-between gap-3">
@@ -654,6 +663,12 @@
 				{/if}
 			</form>
 		{/if}
+
+		<RecentTransfers
+			records={localHistory}
+			onBurn={handleLocalBurned}
+			onClear={handleClearHistory}
+		/>
 	</section>
 
 	<footer
