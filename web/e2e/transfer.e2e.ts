@@ -1,4 +1,12 @@
+import { readFileSync } from 'node:fs';
+import AxeBuilder from '@axe-core/playwright';
 import { expect, noOverflow, test } from './fixtures.ts';
+
+// Minimal valid 1x1 transparent PNG (67 bytes) for safe image preview testing.
+const ONE_BY_ONE_PNG = Buffer.from(
+	'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+	'base64'
+);
 
 test.describe('Phase 3 Cargo Bay upload flows (P3.1)', () => {
 	test('encrypts and uploads a single file, multi-file batch, and folder with relative paths', async ({
@@ -113,6 +121,7 @@ test.describe('Phase 3 Cargo Bay upload flows (P3.1)', () => {
 		await page.unroute('**/api/config');
 
 		// 2. Verify Pause -> Resume (with /status reconciliation) and Cancel (with DELETE cleanup).
+		// Gate chunk PUT via window.fetch so WebKit with an active Service Worker stays deterministic (AGENTS.md §9).
 		const configReady2 = page.waitForResponse('**/api/config');
 		await page.goto('/');
 		await configReady2;
@@ -124,8 +133,6 @@ test.describe('Phase 3 Cargo Bay upload flows (P3.1)', () => {
 			}
 		]);
 
-		let holdChunk = true;
-		const gate: { release: (() => void) | null } = { release: null };
 		let statusChecks = 0;
 		page.on('request', (req) => {
 			if (req.url().includes('/status') && req.method() === 'GET') {
@@ -133,17 +140,24 @@ test.describe('Phase 3 Cargo Bay upload flows (P3.1)', () => {
 			}
 		});
 
-		await page.route('**/api/transfers/*/chunks/*', async (route) => {
-			if (route.request().method() === 'PUT' && holdChunk) {
-				await new Promise<void>((resolve) => {
-					gate.release = resolve;
-				});
-			}
-			try {
-				await route.continue();
-			} catch {
-				// Request was aborted by Pause/Cancel.
-			}
+		await page.evaluate(() => {
+			const orig = window.fetch.bind(window);
+			const state = { hold: true, release: null as (() => void) | null };
+			(window as unknown as { __ffChunkGate?: typeof state }).__ffChunkGate = state;
+			window.fetch = async (input, init) => {
+				const url =
+					typeof input === 'string' ? input : input instanceof Request ? input.url : String(input);
+				const method = (init?.method ?? 'GET').toUpperCase();
+				if (method === 'PUT' && url.includes('/chunks/') && state.hold) {
+					await new Promise<void>((resolve, reject) => {
+						state.release = resolve;
+						init?.signal?.addEventListener('abort', () => {
+							reject(Object.assign(new Error('Aborted'), { name: 'AbortError' }));
+						});
+					});
+				}
+				return orig(input, init);
+			};
 		});
 
 		await page.getByRole('button', { name: 'Encrypt & Upload' }).click();
@@ -152,8 +166,15 @@ test.describe('Phase 3 Cargo Bay upload flows (P3.1)', () => {
 		});
 
 		await page.getByRole('button', { name: 'Pause upload' }).click();
-		holdChunk = false;
-		gate.release?.();
+		await page.evaluate(() => {
+			const g = (
+				window as unknown as { __ffChunkGate?: { hold: boolean; release: (() => void) | null } }
+			).__ffChunkGate;
+			if (g) {
+				g.hold = false;
+				g.release?.();
+			}
+		});
 		await expect(page.getByRole('button', { name: 'Resume upload' })).toBeVisible();
 
 		await page.getByRole('button', { name: 'Resume upload' }).click();
@@ -170,7 +191,15 @@ test.describe('Phase 3 Cargo Bay upload flows (P3.1)', () => {
 			}
 		]);
 
-		holdChunk = true;
+		await page.evaluate(() => {
+			const g = (
+				window as unknown as { __ffChunkGate?: { hold: boolean; release: (() => void) | null } }
+			).__ffChunkGate;
+			if (g) {
+				g.hold = true;
+				g.release = null;
+			}
+		});
 		let deletedStatus = 0;
 		page.on('response', (res) => {
 			if (res.request().method() === 'DELETE' && res.url().includes('/api/transfers/')) {
@@ -183,12 +212,18 @@ test.describe('Phase 3 Cargo Bay upload flows (P3.1)', () => {
 			timeout: 10_000
 		});
 		await page.getByRole('button', { name: 'Cancel & wipe' }).click();
-		holdChunk = false;
-		gate.release?.();
+		await page.evaluate(() => {
+			const g = (
+				window as unknown as { __ffChunkGate?: { hold: boolean; release: (() => void) | null } }
+			).__ffChunkGate;
+			if (g) {
+				g.hold = false;
+				g.release?.();
+			}
+		});
 
 		await expect(page.getByText('Staged cargo (1 file)')).toBeVisible();
 		await expect.poll(() => deletedStatus).toBe(200);
-		await page.unroute('**/api/transfers/*/chunks/*');
 
 		// 4. Verify passphrase-locked upload with Show/Hide and strength meter.
 		await page.getByLabel(/Require an extra passphrase/i).check();
@@ -309,5 +344,294 @@ test.describe('Phase 3 Cargo Bay upload flows (P3.1)', () => {
 		await noOverflow(page);
 		expect(cspViolations).toEqual([]);
 		expect(pageErrors).toEqual([]);
+	});
+
+	test('completes burn-after-1 upload -> /d/[id] decrypt & download -> second visit sees Burned (P3.3)', async ({
+		page,
+		context,
+		cspViolations
+	}) => {
+		test.skip(!process.env.FILEFERRY_TEST_DATABASE_URL, 'requires FILEFERRY_TEST_DATABASE_URL');
+
+		const pageErrors: string[] = [];
+		page.on('pageerror', (err) => pageErrors.push(err.message));
+
+		const payloadText = 'FileFerry end-to-end verified secret cargo payload 2026!';
+
+		const configReady = page.waitForResponse('**/api/config');
+		await page.goto('/');
+		await configReady;
+
+		await page.locator('input[aria-label="Choose files to encrypt"]').setInputFiles([
+			{
+				name: 'launch-codes.txt',
+				mimeType: 'text/plain',
+				buffer: Buffer.from(payloadText)
+			}
+		]);
+		await page.getByLabel(/Encrypted sender note/i).fill('Verify the 4 words over voice.');
+		await page.getByRole('button', { name: 'Encrypt & Upload' }).click();
+
+		const shareUrl = ((await page.getByTestId('completed-share-url').textContent()) ?? '').trim();
+		const senderWords = ((await page.getByTestId('verify-code').textContent()) ?? '').trim();
+		expect(shareUrl).toContain('#k=');
+		expect(senderWords.split(' · ')).toHaveLength(4);
+
+		// Open recipient page in a clean tab (disable native save picker so browser emits standard download event).
+		const recipient = await context.newPage();
+		const recipientErrors: string[] = [];
+		recipient.on('pageerror', (err) => recipientErrors.push(err.message));
+		await recipient.addInitScript(() => {
+			Object.defineProperty(window, 'showSaveFilePicker', {
+				value: undefined,
+				configurable: true
+			});
+		});
+
+		await recipient.goto(shareUrl);
+		await expect(recipient.getByRole('heading', { level: 1 })).toContainText('launch-codes.txt', {
+			timeout: 15_000
+		});
+		await expect(recipient.getByTestId('decrypted-note')).toContainText(
+			'Verify the 4 words over voice.'
+		);
+		await expect(recipient.getByTestId('burns-after-this-badge')).toBeVisible();
+
+		// Open Verification & Telemetry Sheet and match the 4-word safety code.
+		await recipient.getByRole('button', { name: /Encrypted · AES-256-GCM/i }).click();
+		await expect(recipient.getByTestId('recipient-verify-code')).toHaveText(senderWords);
+		await recipient.keyboard.press('Escape');
+		await expect(recipient.getByTestId('recipient-verify-code')).toBeHidden();
+
+		await noOverflow(recipient);
+		const axe = await new AxeBuilder({ page: recipient })
+			.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+			.analyze();
+		expect(axe.violations).toEqual([]);
+
+		// Trigger Decrypt & Download and verify exact plaintext bytes.
+		const downloadPromise = recipient.waitForEvent('download');
+		await recipient.getByRole('button', { name: 'Decrypt & Download' }).click();
+		const download = await downloadPromise;
+		expect(download.suggestedFilename()).toBe('launch-codes.txt');
+		const savedPath = await download.path();
+		expect(savedPath).toBeTruthy();
+		expect(readFileSync(savedPath!, 'utf8')).toBe(payloadText);
+
+		await expect(recipient.getByTestId('download-complete-banner')).toBeVisible();
+		await expect(recipient.getByTestId('burned-after-download-badge')).toBeVisible();
+
+		// Second visitor to the same link must see Already Burned.
+		const secondVisit = await context.newPage();
+		await secondVisit.goto(shareUrl);
+		await expect(secondVisit.getByTestId('state-burned')).toBeVisible({ timeout: 15_000 });
+		await secondVisit.close();
+		await recipient.close();
+
+		expect(cspViolations).toEqual([]);
+		expect(pageErrors).toEqual([]);
+		expect(recipientErrors).toEqual([]);
+	});
+
+	test('supports multi-file folder tree, safe text/image preview, single-file range download, and streaming ZIP (P3.3)', async ({
+		page,
+		context,
+		cspViolations
+	}) => {
+		test.skip(!process.env.FILEFERRY_TEST_DATABASE_URL, 'requires FILEFERRY_TEST_DATABASE_URL');
+
+		const configReady = page.waitForResponse('**/api/config');
+		await page.goto('/');
+		await configReady;
+
+		// Stage a multi-file folder bundle with 5 downloads allowed.
+		await page.evaluate((pngB64) => {
+			const folderInput = document.querySelector<HTMLInputElement>(
+				'input[aria-label="Choose a folder to encrypt"]'
+			);
+			if (!folderInput) throw new Error('folder input missing');
+			const dt = new DataTransfer();
+
+			const txt = new globalThis.File(['Guide contents <script>alert(1)</script>'], 'guide.txt', {
+				type: 'text/plain'
+			});
+			Object.defineProperty(txt, 'webkitRelativePath', { value: 'kit/docs/guide.txt' });
+			dt.items.add(txt);
+
+			const raw = atob(pngB64);
+			const pngBytes = new Uint8Array(raw.length);
+			for (let i = 0; i < raw.length; i += 1) pngBytes[i] = raw.charCodeAt(i);
+			const img = new globalThis.File([pngBytes], 'pixel.png', { type: 'image/png' });
+			Object.defineProperty(img, 'webkitRelativePath', { value: 'kit/images/pixel.png' });
+			dt.items.add(img);
+
+			const bin = new globalThis.File([new Uint8Array([1, 2, 3, 4, 5])], 'data.bin', {
+				type: 'application/octet-stream'
+			});
+			Object.defineProperty(bin, 'webkitRelativePath', { value: 'kit/data.bin' });
+			dt.items.add(bin);
+
+			folderInput.files = dt.files;
+			folderInput.dispatchEvent(new Event('change', { bubbles: true }));
+		}, ONE_BY_ONE_PNG.toString('base64'));
+
+		await page.getByRole('button', { name: '5', exact: true }).click();
+		await page.getByRole('button', { name: 'Encrypt & Upload' }).click();
+		const shareUrl = ((await page.getByTestId('completed-share-url').textContent()) ?? '').trim();
+
+		const recipient = await context.newPage();
+		const recipientErrors: string[] = [];
+		recipient.on('pageerror', (err) => recipientErrors.push(err.message));
+		await recipient.addInitScript(() => {
+			Object.defineProperty(window, 'showSaveFilePicker', {
+				value: undefined,
+				configurable: true
+			});
+		});
+
+		await recipient.goto(shareUrl);
+		await expect(recipient.getByRole('heading', { level: 1 })).toContainText('3 encrypted files', {
+			timeout: 15_000
+		});
+		await expect(recipient.getByText('kit/')).toBeVisible();
+		await expect(recipient.getByText('guide.txt')).toBeVisible();
+		await expect(recipient.getByText('pixel.png')).toBeVisible();
+
+		// Safe opt-in text preview (rendered strictly as text, zero HTML execution).
+		await recipient.getByRole('button', { name: 'Preview kit/docs/guide.txt' }).click();
+		await expect(recipient.getByTestId('safe-preview-text')).toContainText(
+			'Guide contents <script>alert(1)</script>'
+		);
+		await recipient
+			.getByRole('dialog', { name: 'Safe decrypted file preview' })
+			.getByRole('button', { name: 'Close' })
+			.click();
+
+		// Safe opt-in image preview via blob: URL.
+		await recipient.getByRole('button', { name: 'Preview kit/images/pixel.png' }).click();
+		const previewImg = recipient.getByTestId('safe-preview-image');
+		await expect(previewImg).toBeVisible();
+		await expect.poll(() => previewImg.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBe(1);
+		await recipient
+			.getByRole('dialog', { name: 'Safe decrypted file preview' })
+			.getByRole('button', { name: 'Close' })
+			.click();
+
+		// Single-file random-access download from bundle.
+		const singleDlPromise = recipient.waitForEvent('download');
+		await recipient.getByRole('button', { name: 'Download kit/docs/guide.txt' }).click();
+		const singleDl = await singleDlPromise;
+		expect(singleDl.suggestedFilename()).toBe('guide.txt');
+		expect(readFileSync((await singleDl.path())!, 'utf8')).toBe(
+			'Guide contents <script>alert(1)</script>'
+		);
+
+		// Primary Download All (ZIP) streaming ZIP download.
+		const zipDlPromise = recipient.waitForEvent('download');
+		await recipient.getByRole('button', { name: 'Download all (ZIP)' }).click();
+		const zipDl = await zipDlPromise;
+		expect(zipDl.suggestedFilename()).toBe('kit.zip');
+		const zipBytes = readFileSync((await zipDl.path())!);
+		// Standard PKZIP local file header magic `PK\x03\x04` and entry paths present.
+		expect(zipBytes.subarray(0, 4).toString('binary')).toBe('PK\x03\x04');
+		expect(zipBytes.toString('utf8')).toContain('kit/docs/guide.txt');
+		expect(zipBytes.toString('utf8')).toContain('kit/images/pixel.png');
+		expect(zipBytes.toString('utf8')).toContain('kit/data.bin');
+
+		await recipient.close();
+		expect(cspViolations).toEqual([]);
+		expect(recipientErrors).toEqual([]);
+	});
+
+	test('handles missing #k= key paste, passphrase unlock, tampered ciphertext refusal, and 404 (P3.3)', async ({
+		page,
+		context,
+		cspViolations
+	}) => {
+		test.skip(!process.env.FILEFERRY_TEST_DATABASE_URL, 'requires FILEFERRY_TEST_DATABASE_URL');
+
+		const configReady = page.waitForResponse('**/api/config');
+		await page.goto('/');
+		await configReady;
+
+		await page.locator('input[aria-label="Choose files to encrypt"]').setInputFiles([
+			{
+				name: 'vault-secret.txt',
+				mimeType: 'text/plain',
+				buffer: Buffer.from('Passphrase protected vault content')
+			}
+		]);
+		await page.getByRole('button', { name: '3', exact: true }).click();
+		await page.getByLabel(/Require an extra passphrase/i).check();
+		await page.getByLabel('Transfer passphrase').fill('harbor compass lantern!');
+		await page.getByRole('button', { name: 'Encrypt & Upload' }).click();
+
+		const fullUrl = ((await page.getByTestId('completed-share-url').textContent()) ?? '').trim();
+		const [baseUrl, secret] = fullUrl.split('#k=');
+		expect(baseUrl).toBeTruthy();
+		expect(secret).toHaveLength(43);
+
+		// 1. Open link WITHOUT #k= -> manual key paste -> passphrase prompt -> wrong passphrase -> right passphrase.
+		const recipient = await context.newPage();
+		await recipient.addInitScript(() => {
+			Object.defineProperty(window, 'showSaveFilePicker', {
+				value: undefined,
+				configurable: true
+			});
+		});
+
+		await recipient.goto(baseUrl!);
+		await expect(recipient.getByRole('heading', { level: 1 })).toContainText(
+			'Paste decryption key to unlock'
+		);
+		await recipient.getByLabel(/Decryption key or full #k= share link/i).fill(secret!);
+		await recipient.getByRole('button', { name: 'Unlock transfer' }).click();
+
+		await expect(recipient.getByRole('heading', { level: 1 })).toContainText(
+			'Passphrase required',
+			{ timeout: 15_000 }
+		);
+
+		// Submit wrong passphrase -> error + remaining attempts warning.
+		await recipient.getByLabel('Transfer passphrase').fill('wrong-passphrase');
+		await recipient.getByRole('button', { name: /Unlock & inspect files/i }).click();
+		await expect(recipient.getByRole('alert')).toContainText('Incorrect passphrase', {
+			timeout: 15_000
+		});
+
+		// Submit correct passphrase -> decrypted filename visible.
+		await recipient.getByLabel('Transfer passphrase').fill('harbor compass lantern!');
+		await recipient.getByRole('button', { name: /Unlock & inspect files/i }).click();
+		await expect(recipient.getByRole('heading', { level: 1 })).toContainText('vault-secret.txt', {
+			timeout: 15_000
+		});
+
+		// 2. Tamper 1 bit in chunk 0 on the wire -> AES-GCM must refuse & show Tampered alert.
+		// Wrap window.fetch instead of page.route so WebKit with an active Service Worker also intercepts cleanly (AGENTS.md §9).
+		await recipient.evaluate(() => {
+			const orig = window.fetch.bind(window);
+			window.fetch = async (input, init) => {
+				const res = await orig(input, init);
+				const url =
+					typeof input === 'string' ? input : input instanceof Request ? input.url : String(input);
+				if (url.includes('/chunks/0')) {
+					const buf = new Uint8Array(await res.arrayBuffer());
+					buf[0] = (buf[0] ?? 0) ^ 0xff;
+					return new Response(buf, { status: res.status, headers: res.headers });
+				}
+				return res;
+			};
+		});
+
+		await recipient.getByRole('button', { name: 'Decrypt & Download' }).click();
+		await expect(recipient.getByTestId('state-tampered')).toBeVisible({ timeout: 15_000 });
+
+		// 3. Unknown transfer ID with valid key format -> Not Found state.
+		const notFoundUrl = `${new URL(baseUrl!).origin}/d/nonexistent-transfer-id#k=${secret}`;
+		await recipient.goto(notFoundUrl);
+		await expect(recipient.getByTestId('state-not-found')).toBeVisible({ timeout: 15_000 });
+
+		await recipient.close();
+		expect(cspViolations).toEqual([]);
 	});
 });

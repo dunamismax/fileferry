@@ -65,7 +65,7 @@ export default defineConfig({
 				mode: 'hash',
 				directives: {
 					'default-src': ['self'],
-					'img-src': ['self', 'data:'],
+					'img-src': ['self', 'data:', 'blob:'],
 					'style-src': ['self'],
 					'script-src': ['self', ...appHtmlScriptHashes()],
 					'connect-src': ['self'],
