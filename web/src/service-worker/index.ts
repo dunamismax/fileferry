@@ -55,7 +55,13 @@ function pruneExpiredStreams(): void {
 }
 
 function isOfflineAsset(pathname: string): boolean {
-	if (pathname === OFFLINE_URL || pathname === '/favicon.svg') return true;
+	if (
+		pathname === OFFLINE_URL ||
+		pathname === '/favicon.svg' ||
+		pathname === '/manifest.webmanifest'
+	) {
+		return true;
+	}
 	if (pathname.startsWith('/icons/')) return true;
 	if (pathname.startsWith('/_app/immutable/') && pathname.endsWith('.css')) return true;
 	return false;
@@ -69,7 +75,10 @@ self.addEventListener('install', (event) => {
 			.filter((path) => path.endsWith('.css')),
 		...assets
 			.map((item) => `/${item.path}`)
-			.filter((path) => path === '/favicon.svg' || path.startsWith('/icons/'))
+			.filter(
+				(path) =>
+					path === '/favicon.svg' || path === '/manifest.webmanifest' || path.startsWith('/icons/')
+			)
 	];
 
 	event.waitUntil(

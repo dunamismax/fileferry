@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/Icon.svelte';
 	import { formatBytes, formatCountdown } from '#lib/transfer/format.js';
@@ -25,6 +25,8 @@
 	let canWebShare = $state(false);
 	let nowMs = $state(Date.now());
 	let copyAnnouncement = $state('');
+	let burnTriggerEl = $state<HTMLButtonElement | null>(null);
+	let confirmBurnEl = $state<HTMLButtonElement | null>(null);
 
 	const baseUrl = $derived.by(() => {
 		const origin = typeof window !== 'undefined' ? window.location.origin : '';
@@ -102,7 +104,7 @@
 			}
 			burned = true;
 			confirmBurn = false;
-			copyAnnouncement = 'Transfer permanently burned and ciphertext wiped.';
+			copyAnnouncement = 'Burned: transfer permanently destroyed and ciphertext wiped.';
 			onBurned?.(transfer.transferId);
 		} catch {
 			burnError = 'Network error while burning transfer. Please retry.';
@@ -110,10 +112,29 @@
 			burning = false;
 		}
 	}
+
+	async function openBurnConfirm(): Promise<void> {
+		confirmBurn = true;
+		await tick();
+		confirmBurnEl?.focus();
+	}
+
+	async function cancelBurnConfirm(): Promise<void> {
+		confirmBurn = false;
+		await tick();
+		burnTriggerEl?.focus();
+	}
+
+	function handleBurnConfirmKeydown(event: KeyboardEvent): void {
+		if (event.key === 'Escape' && confirmBurn && !burning) {
+			event.preventDefault();
+			void cancelBurnConfirm();
+		}
+	}
 </script>
 
 <section class="ff-card flex flex-col gap-5 p-5 sm:p-6" aria-label="Encrypted transfer share card">
-	<div class="sr-only" role="status" aria-live="polite">
+	<div class="sr-only" role="status" aria-live="polite" data-testid="share-live-region">
 		{copyAnnouncement}
 	</div>
 
@@ -306,24 +327,25 @@
 	{/if}
 
 	<div class="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-		<div class="flex flex-wrap items-center gap-2">
+		<div class="flex flex-wrap items-center gap-2" role="group" aria-label="Burn transfer controls">
 			{#if !burned}
 				{#if !confirmBurn}
 					<button
+						bind:this={burnTriggerEl}
 						type="button"
 						class="ff-btn ff-btn-danger"
-						onclick={() => {
-							confirmBurn = true;
-						}}
+						onclick={() => void openBurnConfirm()}
 					>
 						<Icon name="burn" size="sm" />
 						<span>Burn now</span>
 					</button>
 				{:else}
 					<button
+						bind:this={confirmBurnEl}
 						type="button"
 						class="ff-btn ff-btn-danger"
 						disabled={burning}
+						onkeydown={handleBurnConfirmKeydown}
 						onclick={() => void executeBurn()}
 					>
 						<Icon name="burn" size="sm" />
@@ -333,9 +355,8 @@
 						type="button"
 						class="ff-btn ff-btn-ghost"
 						disabled={burning}
-						onclick={() => {
-							confirmBurn = false;
-						}}
+						onkeydown={handleBurnConfirmKeydown}
+						onclick={() => void cancelBurnConfirm()}
 					>
 						Keep link
 					</button>

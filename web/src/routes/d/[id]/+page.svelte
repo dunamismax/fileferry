@@ -4,7 +4,8 @@
 	import { page } from '$app/state';
 	import FileTreeNodes from '#lib/components/FileTreeNodes.svelte';
 	import Icon from '#lib/components/Icon.svelte';
-	import { applyTheme, readTheme, type Theme } from '#lib/theme.js';
+	import ThemeToggle from '#lib/components/ThemeToggle.svelte';
+	import type { ManifestFileV1 } from '#lib/crypto/manifest.js';
 	import { TransferDownloader } from '#lib/transfer/downloader.svelte.js';
 	import { formatBytes, formatCountdown, formatSpeed } from '#lib/transfer/format.js';
 	import { buildFileTree, classifySafePreview } from '#lib/transfer/tree.js';
@@ -16,7 +17,6 @@
 	// TransferDownloader is instantiated once per route mount (keyed by the initial id).
 	const downloader = new TransferDownloader(page.params.id ?? '');
 
-	let theme = $state<Theme>('dark');
 	let manualKeyInput = $state('');
 	let passphraseInput = $state('');
 	let showPassphrase = $state(false);
@@ -26,6 +26,8 @@
 	let telemetryDialogEl = $state<HTMLDialogElement | null>(null);
 	let telemetryTriggerEl = $state<HTMLButtonElement | null>(null);
 	let previewDialogEl = $state<HTMLDialogElement | null>(null);
+	let mainEl = $state<HTMLElement | null>(null);
+	let previewTriggerEl: HTMLElement | null = null;
 
 	const countdown = $derived(
 		downloader.meta ? formatCountdown(downloader.meta.expiresAt, nowMs) : null
@@ -46,7 +48,6 @@
 	const isFinalDownload = $derived(!isExhausted && downloader.meta?.downloadsRemaining === 1);
 
 	onMount(() => {
-		theme = readTheme();
 		void downloader.initFromHash(window.location.hash);
 
 		const onHashChange = () => {
@@ -83,18 +84,18 @@
 	$effect(() => {
 		switch (downloader.phase) {
 			case 'ready':
-				liveAnnouncement = 'Transfer manifest decrypted and verified.';
+				liveAnnouncement = 'Ready: transfer manifest decrypted and verified.';
 				break;
 			case 'downloading':
-				liveAnnouncement = 'Decrypting and streaming transfer.';
+				liveAnnouncement = 'Decrypting: decrypting and streaming transfer.';
 				break;
 			case 'downloaded':
 				liveAnnouncement = downloader.burnedAfterDownload
-					? 'Download complete. Transfer has been burned.'
+					? 'Download complete. Burned: transfer has been burned.'
 					: 'Download complete.';
 				break;
 			case 'burned':
-				liveAnnouncement = 'Transfer has been burned.';
+				liveAnnouncement = 'Burned: transfer has been burned.';
 				break;
 			case 'expired':
 				liveAnnouncement = 'Transfer has expired.';
@@ -105,11 +106,6 @@
 		}
 	});
 
-	function toggleTheme(): void {
-		theme = theme === 'dark' ? 'light' : 'dark';
-		applyTheme(theme);
-	}
-
 	function openTelemetrySheet(): void {
 		telemetryDialogEl?.showModal();
 	}
@@ -119,8 +115,25 @@
 		telemetryTriggerEl?.focus();
 	}
 
+	function handleOpenPreview(file: ManifestFileV1): void {
+		previewTriggerEl =
+			document.activeElement instanceof HTMLElement ? document.activeElement : null;
+		void downloader.previewFile(file);
+	}
+
 	function handleClosePreview(): void {
 		downloader.closePreview();
+		if (previewTriggerEl?.isConnected) {
+			previewTriggerEl.focus();
+		} else {
+			mainEl?.focus();
+		}
+	}
+
+	function handleDialogBackdropClick(event: MouseEvent, onClose: () => void): void {
+		if (event.target === event.currentTarget) {
+			onClose();
+		}
 	}
 
 	function handleManualKeySubmit(event: SubmitEvent): void {
@@ -162,39 +175,40 @@
 	<meta name="twitter:description" content={data.head.ogDescription} />
 </svelte:head>
 
-<main
+<a class="ff-skip-link" href="#main-content">Skip to main content</a>
+
+<div
 	class="mx-auto flex min-h-svh max-w-3xl flex-col justify-between gap-6 px-4 py-6 sm:px-6 sm:py-8"
 >
-	<nav aria-label="Primary navigation" class="flex flex-wrap items-center justify-between gap-3">
-		<a href={resolve('/')} class="flex items-center gap-3 no-underline">
-			<span class="ff-mark">
-				<Icon name="ferry" size="md" />
-			</span>
-			<div>
-				<p class="font-mono text-sm font-semibold tracking-wider text-ink uppercase">FileFerry</p>
-				<p class="font-mono text-xs text-ink-muted">Zero-knowledge pickup</p>
+	<header>
+		<nav aria-label="Primary navigation" class="flex flex-wrap items-center justify-between gap-3">
+			<a href={resolve('/')} class="flex items-center gap-3 no-underline">
+				<span class="ff-mark">
+					<Icon name="ferry" size="md" />
+				</span>
+				<div>
+					<p class="font-mono text-sm font-semibold tracking-wider text-ink uppercase">FileFerry</p>
+					<p class="font-mono text-xs text-ink-muted">Zero-knowledge pickup</p>
+				</div>
+			</a>
+
+			<div class="flex items-center gap-2">
+				<a class="ff-btn ff-btn-ghost text-sm" href={resolve('/')}>Send a file</a>
+				<ThemeToggle compact />
 			</div>
-		</a>
+		</nav>
+	</header>
 
-		<div class="flex items-center gap-2">
-			<a class="ff-btn ff-btn-ghost text-sm" href={resolve('/')}>Send a file</a>
-			<button
-				type="button"
-				class="ff-btn ff-btn-ghost text-sm"
-				onclick={toggleTheme}
-				aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-			>
-				<Icon name={theme === 'dark' ? 'sun' : 'moon'} size="sm" />
-				<span>{theme === 'dark' ? 'Light' : 'Dark'}</span>
-			</button>
-		</div>
-	</nav>
-
-	<div class="sr-only" role="status" aria-live="polite">
+	<div class="sr-only" role="status" aria-live="polite" data-testid="download-live-region">
 		{liveAnnouncement}
 	</div>
 
-	<section class="ff-card flex flex-col gap-5 p-5 sm:p-7" aria-label="Encrypted transfer pickup">
+	<main
+		bind:this={mainEl}
+		id="main-content"
+		tabindex="-1"
+		class="ff-card flex flex-col gap-5 p-5 sm:p-7"
+	>
 		<div class="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
 			{#if downloader.manifest && downloader.meta}
 				<button
@@ -479,11 +493,11 @@
 
 			{#if downloader.phase === 'downloading'}
 				<div class="flex flex-col gap-3 rounded-lg border border-border bg-surface-raised p-4">
-					<div class="flex flex-wrap items-center justify-between gap-2">
-						<span class="font-mono text-xs font-semibold text-ink">
+					<div class="flex items-center justify-between gap-2">
+						<span class="min-w-0 truncate font-mono text-xs font-semibold text-ink">
 							Decrypting {downloader.downloadTargetLabel}…
 						</span>
-						<span class="font-mono text-xs font-semibold text-teal">
+						<span class="min-w-[4ch] shrink-0 text-right font-mono text-xs font-semibold text-teal">
 							{downloader.downloadProgressPercent}%
 						</span>
 					</div>
@@ -494,19 +508,23 @@
 						aria-label="Decryption and download progress"
 					></progress>
 					<div class="grid grid-cols-3 gap-2">
-						<div class="ff-lcd flex flex-col gap-0.5 px-2.5 py-2">
+						<div class="ff-lcd flex flex-col gap-0.5 overflow-hidden px-2.5 py-2">
 							<span class="ff-lcd-label">Decrypted</span>
-							<span class="ff-lcd-value text-xs">{formatBytes(downloader.downloadedBytes)}</span>
+							<span class="ff-lcd-value truncate text-xs">
+								{formatBytes(downloader.downloadedBytes)}
+							</span>
 						</div>
-						<div class="ff-lcd flex flex-col gap-0.5 px-2.5 py-2">
+						<div class="ff-lcd flex flex-col gap-0.5 overflow-hidden px-2.5 py-2">
 							<span class="ff-lcd-label">Chunks</span>
-							<span class="ff-lcd-value text-xs">
+							<span class="ff-lcd-value truncate text-xs">
 								{downloader.completedChunks} / {downloader.activeTotalChunks}
 							</span>
 						</div>
-						<div class="ff-lcd flex flex-col gap-0.5 px-2.5 py-2">
+						<div class="ff-lcd flex flex-col gap-0.5 overflow-hidden px-2.5 py-2">
 							<span class="ff-lcd-label">Speed</span>
-							<span class="ff-lcd-value text-xs">{formatSpeed(downloader.bytesPerSecond)}</span>
+							<span class="ff-lcd-value truncate text-xs">
+								{formatSpeed(downloader.bytesPerSecond)}
+							</span>
 						</div>
 					</div>
 					<div>
@@ -551,7 +569,7 @@
 							type="button"
 							class="ff-btn ff-btn-secondary"
 							disabled={downloader.phase === 'downloading' || downloader.busyPreviewPath !== null}
-							onclick={() => void downloader.previewFile(singleFile)}
+							onclick={() => handleOpenPreview(singleFile)}
 						>
 							<span>
 								{downloader.busyPreviewPath === singleFile.path
@@ -576,12 +594,12 @@
 						disabled={downloader.phase === 'downloading' || isExhausted}
 						busyPreviewPath={downloader.busyPreviewPath}
 						onDownloadFile={(file) => void downloader.downloadSingleFile(file)}
-						onPreviewFile={(file) => void downloader.previewFile(file)}
+						onPreviewFile={(file) => handleOpenPreview(file)}
 					/>
 				</div>
 			{/if}
 		{/if}
-	</section>
+	</main>
 
 	<footer
 		class="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-4 text-xs text-ink-muted"
@@ -589,12 +607,13 @@
 		<p class="font-mono">Container v1 · Zero plaintext on server · Referrer-Policy: no-referrer</p>
 		<p class="font-mono">fileferry.app</p>
 	</footer>
-</main>
+</div>
 
 <dialog
 	bind:this={telemetryDialogEl}
 	class="ff-dialog"
 	aria-label="Encryption verification and telemetry"
+	onclick={(e) => handleDialogBackdropClick(e, closeTelemetrySheet)}
 	onclose={() => telemetryTriggerEl?.focus()}
 >
 	<div class="flex flex-col gap-4 p-5 sm:p-6">
@@ -657,6 +676,7 @@
 	bind:this={previewDialogEl}
 	class="ff-dialog"
 	aria-label="Safe decrypted file preview"
+	onclick={(e) => handleDialogBackdropClick(e, handleClosePreview)}
 	onclose={handleClosePreview}
 >
 	{#if downloader.activePreview}

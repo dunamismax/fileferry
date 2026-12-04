@@ -16,6 +16,15 @@
 	let burningId = $state<string | null>(null);
 	let burnError = $state<string | null>(null);
 	let nowMs = $state(Date.now());
+	let toggleBtnEl = $state<HTMLButtonElement | null>(null);
+
+	function handleDrawerKeydown(event: KeyboardEvent): void {
+		if (event.key === 'Escape' && open) {
+			event.preventDefault();
+			open = false;
+			toggleBtnEl?.focus();
+		}
+	}
 
 	const activeCount = $derived(
 		records.filter((r) => !r.burned && !formatCountdown(r.expiresAt, nowMs).expired).length
@@ -57,9 +66,11 @@
 	>
 		<div class="flex flex-wrap items-center justify-between gap-3">
 			<button
+				bind:this={toggleBtnEl}
 				type="button"
 				class="flex items-center gap-2.5 text-left font-semibold text-ink"
 				aria-expanded={open}
+				aria-controls="ff-recent-transfers-panel"
 				onclick={() => {
 					open = !open;
 				}}
@@ -83,55 +94,62 @@
 		</div>
 
 		{#if open}
-			<p class="text-xs text-ink-muted">
-				Stored solely in this browser's local storage — never sent to the server. Decryption keys
-				(#k=) are never saved here; only early-burn tokens are kept.
-			</p>
+			<!-- svelte-ignore a11y_no_static_element_interactions -->
+			<div
+				id="ff-recent-transfers-panel"
+				class="flex flex-col gap-3"
+				onkeydown={handleDrawerKeydown}
+			>
+				<p class="text-xs text-ink-muted">
+					Stored solely in this browser's local storage — never sent to the server. Decryption keys
+					(#k=) are never saved here; only early-burn tokens are kept.
+				</p>
 
-			{#if burnError}
-				<div class="ff-alert ff-alert-crimson" role="alert">
-					<Icon name="warning" size="sm" />
-					<span>{burnError}</span>
-				</div>
-			{/if}
+				{#if burnError}
+					<div class="ff-alert ff-alert-crimson" role="alert">
+						<Icon name="warning" size="sm" />
+						<span>{burnError}</span>
+					</div>
+				{/if}
 
-			<ul class="flex flex-col gap-2" aria-label="Local transfer history">
-				{#each records as record (record.transferId)}
-					{@const cd = formatCountdown(record.expiresAt, nowMs)}
-					<li
-						class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-well px-3 py-2.5"
-					>
-						<div class="flex min-w-0 flex-col gap-0.5">
-							<span class="truncate font-mono text-xs font-semibold text-ink sm:text-sm">
-								{record.label}
-							</span>
-							<span class="font-mono text-xs text-ink-muted">
-								{formatBytes(record.totalSize)} · {record.maxDownloads === null
-									? 'Unlimited'
-									: `${record.maxDownloads} dl`} · {record.burned ? 'Burned' : cd.label}
-							</span>
-						</div>
+				<ul class="flex flex-col gap-2" aria-label="Local transfer history">
+					{#each records as record (record.transferId)}
+						{@const cd = formatCountdown(record.expiresAt, nowMs)}
+						<li
+							class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-well px-3 py-2.5"
+						>
+							<div class="flex min-w-0 flex-col gap-0.5">
+								<span class="truncate font-mono text-xs font-semibold text-ink sm:text-sm">
+									{record.label}
+								</span>
+								<span class="font-mono text-xs text-ink-muted">
+									{formatBytes(record.totalSize)} · {record.maxDownloads === null
+										? 'Unlimited'
+										: `${record.maxDownloads} dl`} · {record.burned ? 'Burned' : cd.label}
+								</span>
+							</div>
 
-						<div class="flex shrink-0 items-center gap-2">
-							{#if record.burned}
-								<span class="ff-tag ff-tag-crimson">Burned</span>
-							{:else if cd.expired}
-								<span class="ff-tag ff-tag-neutral">Expired</span>
-							{:else}
-								<button
-									type="button"
-									class="ff-btn ff-btn-danger min-h-8 px-2.5 py-1 text-xs"
-									disabled={burningId === record.transferId}
-									onclick={() => void burnRecord(record)}
-								>
-									<Icon name="burn" size="sm" />
-									<span>{burningId === record.transferId ? 'Burning…' : 'Burn now'}</span>
-								</button>
-							{/if}
-						</div>
-					</li>
-				{/each}
-			</ul>
+							<div class="flex shrink-0 items-center gap-2">
+								{#if record.burned}
+									<span class="ff-tag ff-tag-crimson">Burned</span>
+								{:else if cd.expired}
+									<span class="ff-tag ff-tag-neutral">Expired</span>
+								{:else}
+									<button
+										type="button"
+										class="ff-btn ff-btn-danger min-h-8 px-2.5 py-1 text-xs"
+										disabled={burningId === record.transferId}
+										onclick={() => void burnRecord(record)}
+									>
+										<Icon name="burn" size="sm" />
+										<span>{burningId === record.transferId ? 'Burning…' : 'Burn now'}</span>
+									</button>
+								{/if}
+							</div>
+						</li>
+					{/each}
+				</ul>
+			</div>
 		{/if}
 	</section>
 {/if}

@@ -3,8 +3,8 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import RecentTransfers from '#lib/components/RecentTransfers.svelte';
 	import ShareCard from '#lib/components/ShareCard.svelte';
+	import ThemeToggle from '#lib/components/ThemeToggle.svelte';
 	import { MAX_NOTE_LENGTH } from '#lib/crypto/manifest.js';
-	import { applyTheme, readTheme, type Theme } from '#lib/theme.js';
 	import {
 		evaluatePassphraseStrength,
 		filesFromInputList,
@@ -26,7 +26,6 @@
 
 	const uploader = new TransferUploader();
 
-	let theme = $state<Theme>('dark');
 	let dragDepth = $state(0);
 	let showPassphrase = $state(false);
 	let liveAnnouncement = $state('');
@@ -97,7 +96,6 @@
 	);
 
 	onMount(() => {
-		theme = readTheme();
 		localHistory = loadLocalHistory();
 		void uploader.loadConfig();
 	});
@@ -131,10 +129,10 @@
 	$effect(() => {
 		switch (uploader.phase) {
 			case 'preparing':
-				liveAnnouncement = 'Preparing zero-knowledge encryption keys.';
+				liveAnnouncement = 'Encrypting: preparing zero-knowledge encryption keys.';
 				break;
 			case 'uploading':
-				liveAnnouncement = 'Encrypting and uploading chunks.';
+				liveAnnouncement = 'Uploading: encrypting and uploading chunks.';
 				break;
 			case 'paused':
 				liveAnnouncement = 'Upload paused.';
@@ -143,18 +141,13 @@
 				liveAnnouncement = 'Encrypting manifest and sealing vault.';
 				break;
 			case 'complete':
-				liveAnnouncement = 'Encrypted transfer ready to share.';
+				liveAnnouncement = 'Ready: encrypted transfer ready to share.';
 				break;
 			case 'error':
 				liveAnnouncement = uploader.errorMessage ?? 'Upload error.';
 				break;
 		}
 	});
-
-	function toggleTheme(): void {
-		theme = theme === 'dark' ? 'light' : 'dark';
-		applyTheme(theme);
-	}
 
 	function handleFileInputChange(event: Event): void {
 		const input = event.currentTarget as HTMLInputElement;
@@ -250,32 +243,28 @@
 	</div>
 {/if}
 
-<main
+<a class="ff-skip-link" href="#main-content">Skip to main content</a>
+
+<div
 	class="mx-auto flex min-h-svh max-w-4xl flex-col justify-between gap-6 px-4 py-6 sm:px-6 sm:py-8"
 >
-	<nav aria-label="Primary navigation" class="flex items-center justify-between gap-4">
-		<div class="flex items-center gap-3">
-			<span class="ff-mark">
-				<Icon name="ferry" size="md" />
-			</span>
-			<div>
-				<p class="font-mono text-sm font-semibold tracking-wider text-ink uppercase">FileFerry</p>
-				<p class="font-mono text-xs text-ink-muted">Zero-knowledge cargo vault</p>
+	<header>
+		<nav aria-label="Primary navigation" class="flex items-center justify-between gap-4">
+			<div class="flex items-center gap-3">
+				<span class="ff-mark">
+					<Icon name="ferry" size="md" />
+				</span>
+				<div>
+					<p class="font-mono text-sm font-semibold tracking-wider text-ink uppercase">FileFerry</p>
+					<p class="font-mono text-xs text-ink-muted">Zero-knowledge cargo vault</p>
+				</div>
 			</div>
-		</div>
-		<button
-			type="button"
-			class="ff-btn ff-btn-ghost"
-			onclick={toggleTheme}
-			aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-		>
-			<Icon name={theme === 'dark' ? 'sun' : 'moon'} size="sm" />
-			<span>{theme === 'dark' ? 'Light' : 'Dark'}</span>
-		</button>
-	</nav>
+			<ThemeToggle />
+		</nav>
+	</header>
 
-	<section class="flex flex-col gap-5" aria-label="Encrypted file transfer workspace">
-		<header class="flex flex-col gap-2">
+	<main id="main-content" tabindex="-1" class="flex flex-col gap-5">
+		<div class="flex flex-col gap-2">
 			<div class="flex flex-wrap items-center gap-2">
 				<span class="ff-tag ff-tag-teal">
 					<Icon name="shield" size="sm" />
@@ -293,9 +282,9 @@
 				Drop files or folders below. Everything encrypts locally in 5 MiB chunks before upload, and
 				the decryption key stays strictly in the URL fragment.
 			</p>
-		</header>
+		</div>
 
-		<div class="sr-only" role="status" aria-live="polite">
+		<div class="sr-only" role="status" aria-live="polite" data-testid="upload-live-region">
 			{liveAnnouncement}
 		</div>
 
@@ -335,13 +324,18 @@
 							<span class="ff-tag ff-tag-amber">Paused</span>
 						{/if}
 					</div>
-					<span class="font-mono text-sm font-semibold text-ink" data-testid="upload-percent">
+					<span
+						class="min-w-[4ch] text-right font-mono text-sm font-semibold text-ink"
+						data-testid="upload-percent"
+					>
 						{uploader.progressPercent}%
 					</span>
 				</div>
 
 				<div class="flex flex-col gap-2">
-					<p class="text-sm font-medium text-ink">{uploader.statusDetail}</p>
+					<p class="min-h-[1.35rem] truncate text-sm font-medium text-ink">
+						{uploader.statusDetail}
+					</p>
 					<progress
 						class="ff-meter"
 						value={uploader.progressPercent}
@@ -351,44 +345,49 @@
 				</div>
 
 				<div class="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Upload telemetry">
-					<div class="ff-lcd flex flex-col gap-1">
+					<div class="ff-lcd flex flex-col gap-1 overflow-hidden">
 						<span class="ff-lcd-label">Transferred</span>
-						<span class="ff-lcd-value text-xs sm:text-sm">
+						<span class="ff-lcd-value truncate text-xs sm:text-sm">
 							{formatBytes(uploader.uploadedBytes)} / {formatBytes(uploader.totalBytes)}
 						</span>
 					</div>
-					<div class="ff-lcd flex flex-col gap-1">
+					<div class="ff-lcd flex flex-col gap-1 overflow-hidden">
 						<span class="ff-lcd-label">Chunks</span>
-						<span class="ff-lcd-value text-xs sm:text-sm" data-testid="upload-chunks">
+						<span class="ff-lcd-value truncate text-xs sm:text-sm" data-testid="upload-chunks">
 							Chunk {uploader.completedChunks} / {uploader.totalChunks}
 						</span>
 					</div>
-					<div class="ff-lcd flex flex-col gap-1">
+					<div class="ff-lcd flex flex-col gap-1 overflow-hidden">
 						<span class="ff-lcd-label">Speed</span>
-						<span class="ff-lcd-value text-xs sm:text-sm">
+						<span class="ff-lcd-value truncate text-xs sm:text-sm">
 							{formatSpeed(uploader.bytesPerSecond)}
 						</span>
 					</div>
-					<div class="ff-lcd flex flex-col gap-1">
+					<div class="ff-lcd flex flex-col gap-1 overflow-hidden">
 						<span class="ff-lcd-label">ETA</span>
-						<span class="ff-lcd-value text-xs sm:text-sm">
+						<span class="ff-lcd-value truncate text-xs sm:text-sm">
 							{uploader.etaSeconds !== null ? formatDuration(uploader.etaSeconds) : '—'}
 						</span>
 					</div>
 				</div>
 
 				<div class="flex flex-wrap items-center gap-3">
-					{#if uploader.phase === 'uploading'}
-						<button type="button" class="ff-btn ff-btn-secondary" onclick={() => uploader.pause()}>
-							Pause upload
-						</button>
-					{:else if uploader.phase === 'paused'}
+					{#if uploader.phase === 'paused'}
 						<button
 							type="button"
 							class="ff-btn ff-btn-primary"
 							onclick={() => void uploader.resume()}
 						>
 							Resume upload
+						</button>
+					{:else}
+						<button
+							type="button"
+							class="ff-btn ff-btn-secondary"
+							disabled={uploader.phase !== 'uploading'}
+							onclick={() => uploader.pause()}
+						>
+							Pause upload
 						</button>
 					{/if}
 					<button
@@ -669,7 +668,7 @@
 			onBurn={handleLocalBurned}
 			onClear={handleClearHistory}
 		/>
-	</section>
+	</main>
 
 	<footer
 		class="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-4 text-xs text-ink-muted"
@@ -677,4 +676,4 @@
 		<p class="font-mono">Container v1 · HKDF-SHA-256 · Zero tracking · Zero access logs</p>
 		<p class="font-mono">fileferry.app</p>
 	</footer>
-</main>
+</div>

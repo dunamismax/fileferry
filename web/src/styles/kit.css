@@ -198,6 +198,9 @@
 		font-variant-numeric: tabular-nums;
 		font-weight: 600;
 		color: var(--ff-ink);
+		white-space: nowrap;
+		min-height: 1.25rem;
+		line-height: 1.25rem;
 	}
 
 	.ff-lcd-label {
@@ -394,13 +397,10 @@
 		font-size: 0.8125rem;
 		font-weight: 600;
 		cursor: pointer;
-		transition:
-			background-color 120ms ease,
-			border-color 120ms ease,
-			color 120ms ease;
+		transition: border-color 120ms ease;
 	}
 
-	.ff-pill:hover:not(:disabled) {
+	.ff-pill:hover:not(:disabled):not([aria-pressed='true']) {
 		border-color: var(--ff-teal);
 		color: var(--ff-ink);
 	}
@@ -408,6 +408,12 @@
 	.ff-pill[aria-pressed='true'] {
 		background-color: var(--ff-teal-solid);
 		border-color: var(--ff-teal-solid);
+		color: var(--ff-teal-on-solid);
+	}
+
+	.ff-pill[aria-pressed='true']:hover:not(:disabled) {
+		background-color: var(--ff-teal-solid-hover);
+		border-color: var(--ff-teal-solid-hover);
 		color: var(--ff-teal-on-solid);
 	}
 
@@ -474,5 +480,34 @@
 		line-height: 1.5;
 		white-space: pre-wrap;
 		word-break: break-word;
+	}
+
+	/* Accessible skip-to-main-content link (hidden until keyboard focus). */
+	.ff-skip-link {
+		position: fixed;
+		top: 0.75rem;
+		left: 0.75rem;
+		z-index: 60;
+		padding: 0.625rem 1rem;
+		border-radius: var(--radius-md);
+		background-color: var(--ff-teal-solid);
+		color: var(--ff-teal-on-solid);
+		font-family: var(--font-sans);
+		font-size: 0.875rem;
+		font-weight: 600;
+		text-decoration: none;
+		clip-path: inset(50%);
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		white-space: nowrap;
+	}
+
+	.ff-skip-link:focus,
+	.ff-skip-link:focus-visible {
+		clip-path: none;
+		width: auto;
+		height: auto;
+		overflow: visible;
 	}
 }
