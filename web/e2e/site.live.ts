@@ -42,6 +42,28 @@ test('serves the app with strict CSP, security headers, 304 CSP preservation, an
 	expect(dlRes.headers()['x-robots-tag']).toContain('noindex');
 	expect(dlRes.headers()['referrer-policy']).toBe('no-referrer');
 
+	// Public SSR routes, /sitemap.xml, /robots.txt, and PWA manifest.
+	for (const route of [
+		'/how-it-works',
+		'/security',
+		'/pricing',
+		'/self-host',
+		'/privacy',
+		'/terms',
+		'/support'
+	]) {
+		const res = await request.get(route);
+		expect(res.status(), `live status for ${route}`).toBe(200);
+	}
+	const sitemap = await request.get('/sitemap.xml');
+	expect(sitemap.status()).toBe(200);
+	expect(await sitemap.text()).toContain('https://fileferry.app/security');
+	const robots = await request.get('/robots.txt');
+	expect(robots.status()).toBe(200);
+	expect(await robots.text()).toContain('Disallow: /d/');
+	const manifest = await request.get('/manifest.webmanifest');
+	expect(manifest.status()).toBe(200);
+
 	// Unknown route & missing asset return 404.
 	expect((await request.get('/no-such-route-live')).status()).toBe(404);
 	const asset = (await html.text()).match(/_app\/immutable\/[^"']+\.js/)?.[0];

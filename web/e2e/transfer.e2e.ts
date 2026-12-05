@@ -208,7 +208,9 @@ test.describe('Phase 3 Cargo Bay upload flows (P3.1)', () => {
 		});
 
 		await page.getByRole('button', { name: 'Encrypt & Upload' }).click();
-		await expect(page.getByRole('button', { name: 'Cancel & wipe' })).toBeVisible({
+		// Wait until POST /api/transfers finishes and chunk upload starts (Pause enabled)
+		// before cancelling, so a server-side transfer exists to DELETE.
+		await expect(page.getByRole('button', { name: 'Pause upload' })).toBeEnabled({
 			timeout: 10_000
 		});
 		await page.getByRole('button', { name: 'Cancel & wipe' }).click();

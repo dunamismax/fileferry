@@ -213,10 +213,12 @@ function defaultTriggerBlobDownload(blob: Blob, filename: string): void {
 	anchor.href = url;
 	anchor.download = filename;
 	anchor.className = 'ff-download-frame';
+	anchor.setAttribute('aria-hidden', 'true');
+	anchor.tabIndex = -1;
 	document.body.appendChild(anchor);
 	anchor.click();
+	anchor.remove();
 	setTimeout(() => {
-		anchor.remove();
 		URL.revokeObjectURL(url);
 	}, 2_000);
 }

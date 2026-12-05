@@ -1,10 +1,13 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/Icon.svelte';
 	import RecentTransfers from '#lib/components/RecentTransfers.svelte';
 	import ShareCard from '#lib/components/ShareCard.svelte';
 	import ThemeToggle from '#lib/components/ThemeToggle.svelte';
 	import { MAX_NOTE_LENGTH } from '#lib/crypto/manifest.js';
+	import { FOOTER_NAV_PAGES, HEADER_NAV_PAGES, PAGES } from '#lib/site/pages.js';
+	import { SITE_NAME } from '#lib/site/policies.js';
 	import {
 		evaluatePassphraseStrength,
 		filesFromInputList,
@@ -222,11 +225,17 @@
 />
 
 <svelte:head>
-	<title>FileFerry — Zero-knowledge encrypted file transfer</title>
-	<meta
-		name="description"
-		content="End-to-end encrypted ephemeral file transfer. Drag a file, share a #k= link the server never sees, and burn after download."
-	/>
+	<title>{PAGES.home.title}</title>
+	<meta name="description" content={PAGES.home.description} />
+	<link rel="canonical" href={PAGES.home.canonical} />
+	<meta property="og:title" content={PAGES.home.ogTitle} />
+	<meta property="og:description" content={PAGES.home.ogDescription} />
+	<meta property="og:type" content="website" />
+	<meta property="og:site_name" content={SITE_NAME} />
+	<meta property="og:url" content={PAGES.home.canonical} />
+	<meta name="twitter:card" content="summary" />
+	<meta name="twitter:title" content={PAGES.home.ogTitle} />
+	<meta name="twitter:description" content={PAGES.home.ogDescription} />
 </svelte:head>
 
 {#if isDragging}
@@ -249,7 +258,7 @@
 	class="mx-auto flex min-h-svh max-w-4xl flex-col justify-between gap-6 px-4 py-6 sm:px-6 sm:py-8"
 >
 	<header>
-		<nav aria-label="Primary navigation" class="flex items-center justify-between gap-4">
+		<nav aria-label="Primary navigation" class="flex flex-wrap items-center justify-between gap-4">
 			<div class="flex items-center gap-3">
 				<span class="ff-mark">
 					<Icon name="ferry" size="md" />
@@ -259,7 +268,17 @@
 					<p class="font-mono text-xs text-ink-muted">Zero-knowledge cargo vault</p>
 				</div>
 			</div>
-			<ThemeToggle />
+			<div class="flex flex-wrap items-center gap-2">
+				{#each HEADER_NAV_PAGES as item (item.key)}
+					<a
+						href={resolve(item.path)}
+						class="ff-btn ff-btn-ghost hidden min-h-9 px-3 py-1.5 text-sm md:inline-flex"
+					>
+						{item.navLabel}
+					</a>
+				{/each}
+				<ThemeToggle compact />
+			</div>
 		</nav>
 	</header>
 
@@ -670,10 +689,17 @@
 		/>
 	</main>
 
-	<footer
-		class="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-4 text-xs text-ink-muted"
-	>
-		<p class="font-mono">Container v1 · HKDF-SHA-256 · Zero tracking · Zero access logs</p>
-		<p class="font-mono">fileferry.app</p>
+	<footer class="flex flex-col gap-3 border-t border-border pt-4 text-xs text-ink-muted">
+		<nav aria-label="Footer navigation" class="flex flex-wrap items-center gap-x-4 gap-y-2">
+			{#each FOOTER_NAV_PAGES as item (item.key)}
+				<a href={resolve(item.path)} class="font-medium text-ink-secondary hover:text-teal">
+					{item.navLabel}
+				</a>
+			{/each}
+		</nav>
+		<div class="flex flex-wrap items-center justify-between gap-2 font-mono">
+			<p>Container v1 · HKDF-SHA-256 · Zero tracking · Zero access logs</p>
+			<p>fileferry.app</p>
+		</div>
 	</footer>
 </div>

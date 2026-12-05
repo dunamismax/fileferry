@@ -110,6 +110,13 @@
 		telemetryDialogEl?.showModal();
 	}
 
+	function restoreTelemetryFocus(): void {
+		const active = document.activeElement;
+		if (!active || active === document.body || telemetryDialogEl?.contains(active)) {
+			telemetryTriggerEl?.focus();
+		}
+	}
+
 	function closeTelemetrySheet(): void {
 		telemetryDialogEl?.close();
 		telemetryTriggerEl?.focus();
@@ -614,7 +621,7 @@
 	class="ff-dialog"
 	aria-label="Encryption verification and telemetry"
 	onclick={(e) => handleDialogBackdropClick(e, closeTelemetrySheet)}
-	onclose={() => telemetryTriggerEl?.focus()}
+	onclose={restoreTelemetryFocus}
 >
 	<div class="flex flex-col gap-4 p-5 sm:p-6">
 		<div class="flex items-center justify-between gap-3 border-b border-border pb-3">
