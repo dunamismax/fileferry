@@ -2,14 +2,14 @@
 // web/src/styles/theme.css). Pure JS with zero external dependencies.
 
 export const PALETTE = {
-	hullDark: '#080c12',
-	surfaceDark: '#0f1621',
-	raisedDark: '#162030',
-	borderDark: '#243247',
-	teal: '#2dd4bf',
-	tealDeep: '#0d6e67',
-	tealSoft: '#0d2a2d',
-	inkLight: '#eef4fa',
+	hullDark: '#09090b',
+	surfaceDark: '#111114',
+	raisedDark: '#18181d',
+	borderDark: '#3b3b47',
+	teal: '#34d399',
+	tealDeep: '#046c4e',
+	tealSoft: '#0a2417',
+	inkLight: '#fafafa',
 	amber: '#fbbf24',
 	crimson: '#f87171'
 };

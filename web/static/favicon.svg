@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-	<rect width="64" height="64" rx="14" fill="#080c12" />
-	<rect x="3.5" y="3.5" width="57" height="57" rx="11" fill="#0f1621" stroke="#243247" stroke-width="1.5" />
-	<path d="M22 29V22.5C22 16.98 26.48 12.5 32 12.5C37.52 12.5 42 16.98 42 22.5V29" stroke="#2dd4bf" stroke-width="4.2" stroke-linecap="round" />
-	<rect x="14.5" y="28" width="35" height="23.5" rx="4.5" fill="#080c12" stroke="#2dd4bf" stroke-width="3.6" />
-	<circle cx="32" cy="37.5" r="3" fill="#eef4fa" />
-	<path d="M32 40.5V45.5" stroke="#eef4fa" stroke-width="3" stroke-linecap="round" />
-	<path d="M18 56.5L32 58.5L46 56.5" stroke="#2dd4bf" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+	<rect width="64" height="64" rx="14" fill="#09090b" />
+	<rect x="3.5" y="3.5" width="57" height="57" rx="11" fill="#111114" stroke="#3b3b47" stroke-width="1.5" />
+	<path d="M22 29V22.5C22 16.98 26.48 12.5 32 12.5C37.52 12.5 42 16.98 42 22.5V29" stroke="#34d399" stroke-width="4.2" stroke-linecap="round" />
+	<rect x="14.5" y="28" width="35" height="23.5" rx="4.5" fill="#09090b" stroke="#34d399" stroke-width="3.6" />
+	<circle cx="32" cy="37.5" r="3" fill="#fafafa" />
+	<path d="M32 40.5V45.5" stroke="#fafafa" stroke-width="3" stroke-linecap="round" />
+	<path d="M18 56.5L32 58.5L46 56.5" stroke="#34d399" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
 </svg>

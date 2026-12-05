@@ -36,6 +36,8 @@ const TEXT_PAIRS: readonly [string, string, number][] = [
 	['--ff-ink-muted', '--ff-surface', WCAG_AA_TEXT],
 	['--ff-ink-muted', '--ff-surface-raised', WCAG_AA_TEXT],
 	['--ff-ink-muted', '--ff-well', WCAG_AA_TEXT],
+	['--ff-primary-on-solid', '--ff-primary-solid', WCAG_AA_TEXT],
+	['--ff-primary-on-solid', '--ff-primary-solid-hover', WCAG_AA_TEXT],
 	['--ff-teal', '--ff-bg', WCAG_AA_TEXT],
 	['--ff-teal', '--ff-surface', WCAG_AA_TEXT],
 	['--ff-teal', '--ff-surface-raised', WCAG_AA_TEXT],

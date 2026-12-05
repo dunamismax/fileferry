@@ -39,7 +39,7 @@ export const PAGES: Record<PublicPageKey, PublicPageMeta> = {
 		navLabel: 'Cargo Bay',
 		eyebrow: 'Zero-Knowledge Cargo Vault',
 		title: `${SITE_NAME} — Zero-knowledge encrypted file transfer`,
-		heading: 'Zero-knowledge encrypted file transfer',
+		heading: 'Send files the server can never read.',
 		description:
 			'End-to-end encrypted ephemeral file transfer. Drag a file, share a #k= link the server never sees, and burn after download with zero sign-up.',
 		ogTitle: `${SITE_NAME} — Zero-knowledge encrypted file transfer`,

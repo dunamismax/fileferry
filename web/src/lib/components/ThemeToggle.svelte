@@ -33,7 +33,9 @@
 
 <button
 	type="button"
-	class={compact ? 'ff-btn ff-btn-ghost text-sm' : 'ff-btn ff-btn-ghost'}
+	class={compact
+		? 'ff-btn ff-btn-secondary min-h-9 shrink-0 px-2.5 py-1.5 text-xs'
+		: 'ff-btn ff-btn-secondary shrink-0'}
 	onclick={toggle}
 	aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
 	data-testid="theme-toggle"

@@ -28,15 +28,27 @@
 	}
 
 	.ff-mark {
+		position: relative;
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		width: 2.25rem;
-		height: 2.25rem;
+		width: 2.125rem;
+		height: 2.125rem;
 		border-radius: var(--radius-md);
-		background-color: var(--ff-teal-soft);
-		border: 1px solid var(--ff-teal);
-		color: var(--ff-teal-soft-ink);
+		background-color: var(--ff-surface);
+		border: 1px solid var(--ff-border-strong);
+		color: var(--ff-ink);
 		flex-shrink: 0;
+	}
+
+	.ff-mark-dot {
+		position: absolute;
+		top: -0.1875rem;
+		right: -0.1875rem;
+		width: 0.5rem;
+		height: 0.5rem;
+		border-radius: var(--radius-full);
+		background-color: var(--ff-teal);
+		border: 1.5px solid var(--ff-bg);
 	}
 }

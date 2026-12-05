@@ -36,34 +36,37 @@
 
 <a class="ff-skip-link" href="#main-content">Skip to main content</a>
 
-<div
-	class="mx-auto flex min-h-svh max-w-4xl flex-col justify-between gap-8 px-4 py-6 sm:px-6 sm:py-8"
->
-	<header>
-		<nav aria-label="Primary navigation" class="flex flex-wrap items-center justify-between gap-4">
-			<a href={resolve('/')} class="flex items-center gap-3 no-underline">
+<div class="flex min-h-svh flex-col bg-bg text-ink">
+	<header class="ff-masthead">
+		<nav
+			aria-label="Primary navigation"
+			class="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3.5 sm:px-8"
+		>
+			<a href={resolve('/')} class="flex min-w-0 items-center gap-2.5 no-underline">
 				<span class="ff-mark">
-					<Icon name="ferry" size="md" />
+					<Icon name="ferry" size="sm" />
+					<span class="ff-mark-dot" aria-hidden="true"></span>
 				</span>
-				<div>
-					<p class="font-mono text-sm font-semibold tracking-wider text-ink uppercase">FileFerry</p>
-					<p class="font-mono text-xs text-ink-muted">Zero-knowledge cargo vault</p>
-				</div>
+				<span class="flex min-w-0 items-baseline gap-2">
+					<span class="text-sm font-semibold tracking-tight text-ink">FileFerry</span>
+					<span class="hidden font-mono text-xs text-ink-muted sm:inline">zero-knowledge</span>
+				</span>
 			</a>
 
-			<div class="flex flex-wrap items-center gap-2">
+			<div class="hidden items-center gap-6 md:flex">
 				{#each HEADER_NAV_PAGES as item (item.key)}
 					<a
 						href={resolve(item.path)}
 						aria-current={item.key === pageKey ? 'page' : undefined}
-						class={item.key === pageKey
-							? 'ff-btn ff-btn-secondary min-h-9 px-3 py-1.5 text-sm'
-							: 'ff-btn ff-btn-ghost min-h-9 px-3 py-1.5 text-sm'}
+						class="ff-nav-link"
 					>
 						{item.navLabel}
 					</a>
 				{/each}
-				<a href={resolve('/')} class="ff-btn ff-btn-primary min-h-9 px-3 py-1.5 text-sm">
+			</div>
+
+			<div class="flex items-center gap-2.5">
+				<a href={resolve('/')} class="ff-btn ff-btn-primary min-h-9 px-3 py-1.5 text-xs">
 					<Icon name="upload" size="sm" />
 					<span>Send a file</span>
 				</a>
@@ -72,10 +75,16 @@
 		</nav>
 	</header>
 
-	<main id="main-content" tabindex="-1" class="flex flex-col gap-6">
-		<div class="flex flex-col gap-2 border-b border-border pb-5">
-			<span class="ff-tag ff-tag-teal w-fit">{meta.eyebrow}</span>
-			<h1 class="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{meta.heading}</h1>
+	<main
+		id="main-content"
+		tabindex="-1"
+		class="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-7 px-4 py-8 sm:px-8 sm:py-12"
+	>
+		<div class="flex flex-col gap-2.5 border-b border-border pb-6">
+			<span class="ff-lcd-label">{meta.eyebrow}</span>
+			<h1 class="max-w-2xl text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
+				{meta.heading}
+			</h1>
 			<p class="max-w-2xl text-sm leading-relaxed text-ink-secondary sm:text-base">
 				{meta.description}
 			</p>
@@ -84,24 +93,28 @@
 		{@render children()}
 	</main>
 
-	<footer class="flex flex-col gap-4 border-t border-border pt-5 text-xs text-ink-muted">
-		<nav aria-label="Footer navigation" class="flex flex-wrap items-center gap-x-4 gap-y-2">
-			<a href={resolve('/')} class="font-medium text-ink-secondary hover:text-teal">Cargo Bay</a>
-			{#each FOOTER_NAV_PAGES as item (item.key)}
-				<a
-					href={resolve(item.path)}
-					aria-current={item.key === pageKey ? 'page' : undefined}
-					class={item.key === pageKey
-						? 'font-semibold text-teal'
-						: 'font-medium text-ink-secondary hover:text-teal'}
-				>
-					{item.navLabel}
-				</a>
-			{/each}
-		</nav>
-		<div class="flex flex-wrap items-center justify-between gap-2 font-mono">
-			<p>Container v1 · AES-256-GCM · Zero tracking · Zero access logs · MIT License</p>
-			<p>fileferry.app</p>
+	<footer class="border-t border-border">
+		<div
+			class="mx-auto flex max-w-5xl flex-col gap-3 px-4 py-5 text-xs text-ink-muted sm:flex-row sm:items-center sm:justify-between sm:px-8"
+		>
+			<nav aria-label="Footer navigation" class="flex flex-wrap items-center gap-x-5 gap-y-2">
+				<a href={resolve('/')} class="font-medium text-ink-secondary hover:text-ink">Cargo Bay</a>
+				{#each FOOTER_NAV_PAGES as item (item.key)}
+					<a
+						href={resolve(item.path)}
+						aria-current={item.key === pageKey ? 'page' : undefined}
+						class={item.key === pageKey
+							? 'font-semibold text-ink'
+							: 'font-medium text-ink-secondary hover:text-ink'}
+					>
+						{item.navLabel}
+					</a>
+				{/each}
+			</nav>
+			<p class="flex items-center gap-2 font-mono">
+				<span class="ff-live-dot" aria-hidden="true"></span>
+				<span>Container v1 · Zero logs · MIT</span>
+			</p>
 		</div>
 	</footer>
 </div>

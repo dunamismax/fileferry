@@ -184,23 +184,25 @@
 
 <a class="ff-skip-link" href="#main-content">Skip to main content</a>
 
-<div
-	class="mx-auto flex min-h-svh max-w-3xl flex-col justify-between gap-6 px-4 py-6 sm:px-6 sm:py-8"
->
-	<header>
-		<nav aria-label="Primary navigation" class="flex flex-wrap items-center justify-between gap-3">
-			<a href={resolve('/')} class="flex items-center gap-3 no-underline">
+<div class="flex min-h-svh flex-col bg-bg text-ink">
+	<header class="ff-masthead">
+		<nav
+			aria-label="Primary navigation"
+			class="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3.5 sm:px-8"
+		>
+			<a href={resolve('/')} class="flex min-w-0 items-center gap-2.5 no-underline">
 				<span class="ff-mark">
-					<Icon name="ferry" size="md" />
+					<Icon name="ferry" size="sm" />
+					<span class="ff-mark-dot" aria-hidden="true"></span>
 				</span>
-				<div>
-					<p class="font-mono text-sm font-semibold tracking-wider text-ink uppercase">FileFerry</p>
-					<p class="font-mono text-xs text-ink-muted">Zero-knowledge pickup</p>
-				</div>
+				<span class="flex min-w-0 items-baseline gap-2">
+					<span class="text-sm font-semibold tracking-tight text-ink">FileFerry</span>
+					<span class="hidden font-mono text-xs text-ink-muted sm:inline">pickup vault</span>
+				</span>
 			</a>
 
-			<div class="flex items-center gap-2">
-				<a class="ff-btn ff-btn-ghost text-sm" href={resolve('/')}>Send a file</a>
+			<div class="flex items-center gap-3">
+				<a class="ff-nav-link" href={resolve('/')}>Send a file</a>
 				<ThemeToggle compact />
 			</div>
 		</nav>
@@ -210,409 +212,437 @@
 		{liveAnnouncement}
 	</div>
 
-	<main
-		bind:this={mainEl}
-		id="main-content"
-		tabindex="-1"
-		class="ff-card flex flex-col gap-5 p-5 sm:p-7"
+	<div
+		class="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center px-4 py-8 sm:px-6 sm:py-12"
 	>
-		<div class="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
-			{#if downloader.manifest && downloader.meta}
-				<button
-					bind:this={telemetryTriggerEl}
-					type="button"
-					class="ff-tag ff-tag-teal cursor-pointer"
-					onclick={openTelemetrySheet}
-					aria-label="Encrypted · AES-256-GCM — open verification and telemetry sheet"
-				>
-					<Icon name="vault-lock" size="sm" />
-					<span>Encrypted · AES-256-GCM</span>
-				</button>
-			{:else}
-				<span class="ff-tag ff-tag-teal">
-					<Icon name="vault-lock" size="sm" />
-					<span>AES-256-GCM · Zero-Knowledge</span>
-				</span>
-			{/if}
-
-			{#if countdown && downloader.meta && !isExhausted}
-				<span class={countdown.urgent ? 'ff-tag ff-tag-amber' : 'ff-tag ff-tag-neutral'}>
-					{countdown.label}
-				</span>
-			{/if}
-		</div>
-
-		{#if downloader.phase === 'initializing' || downloader.phase === 'loading_meta'}
-			<div class="flex flex-col gap-2">
-				<h1 class="text-2xl font-semibold tracking-tight text-ink">Encrypted file via FileFerry</h1>
-				<p class="text-sm text-ink-secondary">
-					Decryption happens locally inside your browser using the key in your URL fragment. Opening
-					this link never burns the transfer until you start the download.
-				</p>
-			</div>
-			<div class="ff-lcd text-xs text-ink-secondary" role="status">
-				{downloader.phase === 'loading_meta'
-					? 'Verifying key proof and decrypting transfer manifest locally…'
-					: 'Reading client decryption key from URL fragment (#k=)…'}
-			</div>
-		{:else if downloader.phase === 'missing_key' || downloader.phase === 'wrong_key'}
-			<div class="flex flex-col gap-2">
-				<h1 class="text-2xl font-semibold tracking-tight text-ink">
-					{downloader.phase === 'wrong_key'
-						? 'Decryption key did not match'
-						: 'Paste decryption key to unlock'}
-				</h1>
-				<p class="text-sm text-ink-secondary">
-					{downloader.phase === 'wrong_key'
-						? 'The key supplied does not unlock this transfer. Paste the exact 43-character key or complete #k= link from the sender.'
-						: 'This link does not include the #k= decryption key (some email or chat apps strip URL fragments, or the sender used split-channel sharing).'}
-				</p>
-			</div>
-
-			{#if downloader.errorMessage}
-				<div class="ff-alert ff-alert-crimson" role="alert">
-					<Icon name="warning" size="sm" />
-					<div>
-						<span>{downloader.errorMessage}</span>
-						{#if downloader.attemptsRemaining !== null}
-							<span class="mt-1 block font-mono text-xs">
-								{downloader.attemptsRemaining}
-								{downloader.attemptsRemaining === 1 ? 'attempt' : 'attempts'} remaining before transfer
-								is permanently burned.
-							</span>
-						{/if}
-					</div>
-				</div>
-			{/if}
-
-			<form class="flex flex-col gap-3" onsubmit={handleManualKeySubmit}>
-				<div>
-					<label class="ff-field-label" for="ff-manual-key">
-						Decryption key or full #k= share link
-					</label>
-					<input
-						id="ff-manual-key"
-						type="text"
-						class="ff-field font-mono"
-						autocomplete="off"
-						spellcheck="false"
-						placeholder="Paste 43-character key or https://…/d/…#k=…"
-						bind:value={manualKeyInput}
-					/>
-				</div>
-				<div class="flex flex-wrap items-center gap-3">
-					<button type="submit" class="ff-btn ff-btn-primary">
-						<Icon name="key" size="sm" />
-						<span>Unlock transfer</span>
-					</button>
-				</div>
-			</form>
-		{:else if downloader.phase === 'passphrase_required'}
-			<div class="flex flex-col gap-2">
-				<h1 class="text-2xl font-semibold tracking-tight text-ink">Passphrase required</h1>
-				<p class="text-sm text-ink-secondary">
-					The sender protected this encrypted transfer with an extra passphrase. Enter it below to
-					derive the decryption key locally in your browser.
-				</p>
-			</div>
-
-			{#if downloader.passphraseError}
-				<div class="ff-alert ff-alert-crimson" role="alert">
-					<Icon name="warning" size="sm" />
-					<span>{downloader.passphraseError}</span>
-				</div>
-			{/if}
-
-			{#if downloader.attemptsRemaining !== null}
-				<div class="ff-alert ff-alert-amber" role="status">
-					<Icon name="shield" size="sm" />
-					<span>
-						<strong>{downloader.attemptsRemaining}</strong>
-						{downloader.attemptsRemaining === 1 ? 'attempt' : 'attempts'} remaining before this transfer
-						locks and burns automatically.
+		<main bind:this={mainEl} id="main-content" tabindex="-1" class="ff-vault-frame">
+			{#if downloader.manifest && downloader.meta && isFinalDownload}
+				<div class="ff-burn-banner" data-testid="burns-after-this-badge">
+					<span class="inline-flex items-center gap-1.5">
+						<Icon name="burn" size="sm" />
+						<span>Burns after this download</span>
 					</span>
+					{#if countdown}
+						<span class="font-mono text-xs">{countdown.label}</span>
+					{/if}
 				</div>
 			{/if}
 
-			<form class="flex flex-col gap-3" onsubmit={handlePassphraseSubmit}>
-				<div>
-					<label class="ff-field-label" for="ff-pickup-passphrase">Transfer passphrase</label>
-					<div class="flex flex-wrap items-center gap-2 sm:flex-nowrap">
-						<input
-							id="ff-pickup-passphrase"
-							type={showPassphrase ? 'text' : 'password'}
-							class="ff-field flex-1"
-							autocomplete="current-password"
-							placeholder="Enter passphrase from sender"
-							bind:value={passphraseInput}
-						/>
+			<div class="flex flex-col gap-5 p-5 sm:p-7">
+				<div class="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+					{#if downloader.manifest && downloader.meta}
 						<button
+							bind:this={telemetryTriggerEl}
 							type="button"
-							class="ff-btn ff-btn-secondary shrink-0"
-							onclick={() => {
-								showPassphrase = !showPassphrase;
-							}}
+							class="ff-tag ff-tag-teal cursor-pointer"
+							onclick={openTelemetrySheet}
+							aria-label="Encrypted · AES-256-GCM — open verification and telemetry sheet"
 						>
-							{showPassphrase ? 'Hide' : 'Show'}
+							<Icon name="vault-lock" size="sm" />
+							<span>Encrypted · AES-256-GCM</span>
 						</button>
-					</div>
-				</div>
-				<div class="flex flex-wrap items-center gap-3">
-					<button type="submit" class="ff-btn ff-btn-primary">
-						<Icon name="vault-lock" size="sm" />
-						<span>Unlock &amp; inspect files</span>
-					</button>
-				</div>
-			</form>
-		{:else if downloader.phase === 'burned'}
-			<div class="flex flex-col gap-3" data-testid="state-burned">
-				<span class="ff-tag ff-tag-crimson w-fit">
-					<Icon name="burn" size="sm" />
-					<span>Already Burned</span>
-				</span>
-				<h1 class="text-2xl font-semibold tracking-tight text-ink">
-					This transfer has been burned
-				</h1>
-				<p class="text-sm text-ink-secondary">
-					Its download limit was reached, the sender burned it early, or too many invalid unlock
-					attempts triggered automatic erasure. All encrypted chunks were wiped from storage.
-				</p>
-				<div class="pt-1">
-					<a class="ff-btn ff-btn-primary" href={resolve('/')}>Send a new encrypted file</a>
-				</div>
-			</div>
-		{:else if downloader.phase === 'expired'}
-			<div class="flex flex-col gap-3" data-testid="state-expired">
-				<span class="ff-tag ff-tag-amber w-fit">
-					<Icon name="warning" size="sm" />
-					<span>Expired</span>
-				</span>
-				<h1 class="text-2xl font-semibold tracking-tight text-ink">This transfer has expired</h1>
-				<p class="text-sm text-ink-secondary">
-					The retention window elapsed and all encrypted ciphertext was permanently removed from the
-					server.
-				</p>
-				<div class="pt-1">
-					<a class="ff-btn ff-btn-primary" href={resolve('/')}>Send a new encrypted file</a>
-				</div>
-			</div>
-		{:else if downloader.phase === 'not_found'}
-			<div class="flex flex-col gap-3" data-testid="state-not-found">
-				<span class="ff-tag ff-tag-neutral w-fit">Not Found</span>
-				<h1 class="text-2xl font-semibold tracking-tight text-ink">Transfer not found</h1>
-				<p class="text-sm text-ink-secondary">
-					Double-check the link with the sender. Transfers vanish permanently once expired or
-					burned.
-				</p>
-				<div class="pt-1">
-					<a class="ff-btn ff-btn-primary" href={resolve('/')}>Go to Cargo Bay</a>
-				</div>
-			</div>
-		{:else if downloader.phase === 'tampered'}
-			<div class="flex flex-col gap-4" data-testid="state-tampered">
-				<div class="ff-alert ff-alert-crimson" role="alert">
-					<Icon name="warning" size="sm" />
-					<div>
-						<strong>Tampered or corrupted ciphertext detected.</strong>
-						<p class="mt-1">
-							{downloader.errorMessage ??
-								'AES-256-GCM authentication or SHA-256 verification failed. The download was aborted cleanly before saving.'}
-						</p>
-					</div>
-				</div>
-				<div class="flex flex-wrap gap-3">
-					<button
-						type="button"
-						class="ff-btn ff-btn-secondary"
-						onclick={() => void downloader.retryLoad()}
-					>
-						Retry verification
-					</button>
-					<a class="ff-btn ff-btn-ghost" href={resolve('/')}>Send a file</a>
-				</div>
-			</div>
-		{:else if downloader.phase === 'network_error'}
-			<div class="flex flex-col gap-4" data-testid="state-network-error">
-				<div class="ff-alert ff-alert-amber" role="alert">
-					<Icon name="warning" size="sm" />
-					<div>
-						<strong>Connection interrupted.</strong>
-						<p class="mt-1">{downloader.errorMessage ?? 'Unable to complete the request.'}</p>
-					</div>
-				</div>
-				<div class="flex flex-wrap gap-3">
-					<button
-						type="button"
-						class="ff-btn ff-btn-primary"
-						onclick={() => void downloader.retryLoad()}
-					>
-						Retry
-					</button>
-				</div>
-			</div>
-		{:else if downloader.manifest && downloader.meta}
-			<div class="flex flex-col gap-3">
-				<div class="flex flex-wrap items-center gap-2">
-					{#if isExhausted}
-						<span class="ff-tag ff-tag-crimson" data-testid="burned-after-download-badge">
-							<Icon name="burn" size="sm" />
-							<span>Burned after download</span>
-						</span>
-					{:else if isFinalDownload}
-						<span class="ff-tag ff-tag-amber" data-testid="burns-after-this-badge">
-							<Icon name="burn" size="sm" />
-							<span>Burns after this download</span>
-						</span>
-					{:else if downloader.meta.downloadsRemaining !== null}
-						<span class="ff-tag ff-tag-neutral">
-							{downloader.meta.downloadsRemaining} downloads remaining
-						</span>
 					{:else}
-						<span class="ff-tag ff-tag-ok">Unlimited downloads</span>
-					{/if}
-					{#if downloader.meta.requiresPassphrase}
-						<span class="ff-tag ff-tag-neutral">
-							<Icon name="key" size="sm" />
-							<span>Passphrase unlocked</span>
+						<span class="ff-tag ff-tag-teal">
+							<Icon name="vault-lock" size="sm" />
+							<span>AES-256-GCM · Zero-Knowledge</span>
 						</span>
 					{/if}
-				</div>
 
-				<h1 class="break-words text-2xl font-semibold tracking-tight text-ink">
-					{singleFile ? singleFile.path : `${downloader.manifest.files.length} encrypted files`}
-				</h1>
-				<p class="font-mono text-xs text-ink-muted">
-					{formatBytes(downloader.manifest.totalSize)} · {downloader.meta.chunkCount}
-					{downloader.meta.chunkCount === 1 ? 'chunk' : 'chunks'} · Tap the AES-256-GCM badge above for
-					the 4-word safety code
-				</p>
-			</div>
-
-			{#if downloader.manifest.note}
-				<div
-					class="rounded-md border border-border bg-surface-raised p-4"
-					data-testid="decrypted-note"
-				>
-					<p class="ff-lcd-label mb-1">Encrypted sender note</p>
-					<p class="whitespace-pre-wrap text-sm text-ink">{downloader.manifest.note}</p>
-				</div>
-			{/if}
-
-			{#if downloader.phase === 'downloading'}
-				<div class="flex flex-col gap-3 rounded-lg border border-border bg-surface-raised p-4">
-					<div class="flex items-center justify-between gap-2">
-						<span class="min-w-0 truncate font-mono text-xs font-semibold text-ink">
-							Decrypting {downloader.downloadTargetLabel}…
+					{#if countdown && downloader.meta && !isExhausted && !isFinalDownload}
+						<span class={countdown.urgent ? 'ff-tag ff-tag-amber' : 'ff-tag ff-tag-neutral'}>
+							{countdown.label}
 						</span>
-						<span class="min-w-[4ch] shrink-0 text-right font-mono text-xs font-semibold text-teal">
-							{downloader.downloadProgressPercent}%
-						</span>
-					</div>
-					<progress
-						class="ff-meter"
-						value={downloader.downloadProgressPercent}
-						max="100"
-						aria-label="Decryption and download progress"
-					></progress>
-					<div class="grid grid-cols-3 gap-2">
-						<div class="ff-lcd flex flex-col gap-0.5 overflow-hidden px-2.5 py-2">
-							<span class="ff-lcd-label">Decrypted</span>
-							<span class="ff-lcd-value truncate text-xs">
-								{formatBytes(downloader.downloadedBytes)}
-							</span>
-						</div>
-						<div class="ff-lcd flex flex-col gap-0.5 overflow-hidden px-2.5 py-2">
-							<span class="ff-lcd-label">Chunks</span>
-							<span class="ff-lcd-value truncate text-xs">
-								{downloader.completedChunks} / {downloader.activeTotalChunks}
-							</span>
-						</div>
-						<div class="ff-lcd flex flex-col gap-0.5 overflow-hidden px-2.5 py-2">
-							<span class="ff-lcd-label">Speed</span>
-							<span class="ff-lcd-value truncate text-xs">
-								{formatSpeed(downloader.bytesPerSecond)}
-							</span>
-						</div>
-					</div>
-					<div>
-						<button
-							type="button"
-							class="ff-btn ff-btn-ghost text-sm"
-							onclick={() => downloader.cancelDownload()}
-						>
-							Cancel download
-						</button>
-					</div>
+					{/if}
 				</div>
-			{:else if downloader.phase === 'downloaded'}
-				<div class="ff-alert ff-alert-teal" role="status" data-testid="download-complete-banner">
-					<Icon name="check" size="sm" />
-					<div>
-						<strong>Download decrypted &amp; verified ({downloader.downloadTargetLabel}).</strong>
-						<p class="mt-0.5 text-xs">
-							Sink: {strategyLabel(downloader.lastStrategy)}.
-							{#if downloader.burnedAfterDownload}
-								All encrypted chunks have now been permanently burned on the server.
-							{/if}
+
+				{#if downloader.phase === 'initializing' || downloader.phase === 'loading_meta'}
+					<div class="flex flex-col gap-2">
+						<h1 class="text-2xl font-semibold tracking-tight text-ink">
+							Encrypted file via FileFerry
+						</h1>
+						<p class="text-sm text-ink-secondary">
+							Decryption happens locally inside your browser using the key in your URL fragment.
+							Opening this link never burns the transfer until you start the download.
 						</p>
 					</div>
-				</div>
-			{/if}
-
-			{#if !isExhausted}
-				<div class="flex flex-wrap items-center gap-3">
-					<button
-						type="button"
-						class="ff-btn ff-btn-primary"
-						disabled={downloader.phase === 'downloading'}
-						onclick={() => void downloader.downloadPrimary()}
-					>
-						<Icon name="download" size="sm" />
-						<span>{isMultiFile ? 'Download all (ZIP)' : 'Decrypt & Download'}</span>
-					</button>
-
-					{#if singleFile && singleFilePreviewKind}
-						<button
-							type="button"
-							class="ff-btn ff-btn-secondary"
-							disabled={downloader.phase === 'downloading' || downloader.busyPreviewPath !== null}
-							onclick={() => handleOpenPreview(singleFile)}
-						>
-							<span>
-								{downloader.busyPreviewPath === singleFile.path
-									? 'Decrypting preview…'
-									: 'Preview safely'}
-							</span>
-						</button>
-					{/if}
-				</div>
-			{/if}
-
-			{#if isMultiFile}
-				<div class="flex flex-col gap-2 border-t border-border pt-4">
-					<div class="flex flex-wrap items-center justify-between gap-2">
-						<h2 class="text-sm font-semibold text-ink">Files in this bundle</h2>
-						<span class="font-mono text-xs text-ink-muted">
-							Single-file buttons use random-access range decryption
-						</span>
+					<div class="ff-lcd text-xs text-ink-secondary" role="status">
+						{downloader.phase === 'loading_meta'
+							? 'Verifying key proof and decrypting transfer manifest locally…'
+							: 'Reading client decryption key from URL fragment (#k=)…'}
 					</div>
-					<FileTreeNodes
-						nodes={fileTree}
-						disabled={downloader.phase === 'downloading' || isExhausted}
-						busyPreviewPath={downloader.busyPreviewPath}
-						onDownloadFile={(file) => void downloader.downloadSingleFile(file)}
-						onPreviewFile={(file) => handleOpenPreview(file)}
-					/>
-				</div>
-			{/if}
-		{/if}
-	</main>
+				{:else if downloader.phase === 'missing_key' || downloader.phase === 'wrong_key'}
+					<div class="flex flex-col gap-2">
+						<h1 class="text-2xl font-semibold tracking-tight text-ink">
+							{downloader.phase === 'wrong_key'
+								? 'Decryption key did not match'
+								: 'Paste decryption key to unlock'}
+						</h1>
+						<p class="text-sm text-ink-secondary">
+							{downloader.phase === 'wrong_key'
+								? 'The key supplied does not unlock this transfer. Paste the exact 43-character key or complete #k= link from the sender.'
+								: 'This link does not include the #k= decryption key (some email or chat apps strip URL fragments, or the sender used split-channel sharing).'}
+						</p>
+					</div>
 
-	<footer
-		class="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-4 text-xs text-ink-muted"
-	>
-		<p class="font-mono">Container v1 · Zero plaintext on server · Referrer-Policy: no-referrer</p>
-		<p class="font-mono">fileferry.app</p>
+					{#if downloader.errorMessage}
+						<div class="ff-alert ff-alert-crimson" role="alert">
+							<Icon name="warning" size="sm" />
+							<div>
+								<span>{downloader.errorMessage}</span>
+								{#if downloader.attemptsRemaining !== null}
+									<span class="mt-1 block font-mono text-xs">
+										{downloader.attemptsRemaining}
+										{downloader.attemptsRemaining === 1 ? 'attempt' : 'attempts'} remaining before transfer
+										is permanently burned.
+									</span>
+								{/if}
+							</div>
+						</div>
+					{/if}
+
+					<form class="flex flex-col gap-3" onsubmit={handleManualKeySubmit}>
+						<div>
+							<label class="ff-field-label" for="ff-manual-key">
+								Decryption key or full #k= share link
+							</label>
+							<input
+								id="ff-manual-key"
+								type="text"
+								class="ff-field font-mono"
+								autocomplete="off"
+								spellcheck="false"
+								placeholder="Paste 43-character key or https://…/d/…#k=…"
+								bind:value={manualKeyInput}
+							/>
+						</div>
+						<div class="flex flex-wrap items-center gap-3">
+							<button type="submit" class="ff-btn ff-btn-primary">
+								<Icon name="key" size="sm" />
+								<span>Unlock transfer</span>
+							</button>
+						</div>
+					</form>
+				{:else if downloader.phase === 'passphrase_required'}
+					<div class="flex flex-col gap-2">
+						<h1 class="text-2xl font-semibold tracking-tight text-ink">Passphrase required</h1>
+						<p class="text-sm text-ink-secondary">
+							The sender protected this encrypted transfer with an extra passphrase. Enter it below
+							to derive the decryption key locally in your browser.
+						</p>
+					</div>
+
+					{#if downloader.passphraseError}
+						<div class="ff-alert ff-alert-crimson" role="alert">
+							<Icon name="warning" size="sm" />
+							<span>{downloader.passphraseError}</span>
+						</div>
+					{/if}
+
+					{#if downloader.attemptsRemaining !== null}
+						<div class="ff-alert ff-alert-amber" role="status">
+							<Icon name="shield" size="sm" />
+							<span>
+								<strong>{downloader.attemptsRemaining}</strong>
+								{downloader.attemptsRemaining === 1 ? 'attempt' : 'attempts'} remaining before this transfer
+								locks and burns automatically.
+							</span>
+						</div>
+					{/if}
+
+					<form class="flex flex-col gap-3" onsubmit={handlePassphraseSubmit}>
+						<div>
+							<label class="ff-field-label" for="ff-pickup-passphrase">Transfer passphrase</label>
+							<div class="flex flex-wrap items-center gap-2 sm:flex-nowrap">
+								<input
+									id="ff-pickup-passphrase"
+									type={showPassphrase ? 'text' : 'password'}
+									class="ff-field flex-1"
+									autocomplete="current-password"
+									placeholder="Enter passphrase from sender"
+									bind:value={passphraseInput}
+								/>
+								<button
+									type="button"
+									class="ff-btn ff-btn-secondary shrink-0"
+									onclick={() => {
+										showPassphrase = !showPassphrase;
+									}}
+								>
+									{showPassphrase ? 'Hide' : 'Show'}
+								</button>
+							</div>
+						</div>
+						<div class="flex flex-wrap items-center gap-3">
+							<button type="submit" class="ff-btn ff-btn-primary">
+								<Icon name="vault-lock" size="sm" />
+								<span>Unlock &amp; inspect files</span>
+							</button>
+						</div>
+					</form>
+				{:else if downloader.phase === 'burned'}
+					<div class="flex flex-col gap-3" data-testid="state-burned">
+						<span class="ff-tag ff-tag-crimson w-fit">
+							<Icon name="burn" size="sm" />
+							<span>Already Burned</span>
+						</span>
+						<h1 class="text-2xl font-semibold tracking-tight text-ink">
+							This transfer has been burned
+						</h1>
+						<p class="text-sm text-ink-secondary">
+							Its download limit was reached, the sender burned it early, or too many invalid unlock
+							attempts triggered automatic erasure. All encrypted chunks were wiped from storage.
+						</p>
+						<div class="pt-1">
+							<a class="ff-btn ff-btn-primary" href={resolve('/')}>Send a new encrypted file</a>
+						</div>
+					</div>
+				{:else if downloader.phase === 'expired'}
+					<div class="flex flex-col gap-3" data-testid="state-expired">
+						<span class="ff-tag ff-tag-amber w-fit">
+							<Icon name="warning" size="sm" />
+							<span>Expired</span>
+						</span>
+						<h1 class="text-2xl font-semibold tracking-tight text-ink">
+							This transfer has expired
+						</h1>
+						<p class="text-sm text-ink-secondary">
+							The retention window elapsed and all encrypted ciphertext was permanently removed from
+							the server.
+						</p>
+						<div class="pt-1">
+							<a class="ff-btn ff-btn-primary" href={resolve('/')}>Send a new encrypted file</a>
+						</div>
+					</div>
+				{:else if downloader.phase === 'not_found'}
+					<div class="flex flex-col gap-3" data-testid="state-not-found">
+						<span class="ff-tag ff-tag-neutral w-fit">Not Found</span>
+						<h1 class="text-2xl font-semibold tracking-tight text-ink">Transfer not found</h1>
+						<p class="text-sm text-ink-secondary">
+							Double-check the link with the sender. Transfers vanish permanently once expired or
+							burned.
+						</p>
+						<div class="pt-1">
+							<a class="ff-btn ff-btn-primary" href={resolve('/')}>Go to Cargo Bay</a>
+						</div>
+					</div>
+				{:else if downloader.phase === 'tampered'}
+					<div class="flex flex-col gap-4" data-testid="state-tampered">
+						<div class="ff-alert ff-alert-crimson" role="alert">
+							<Icon name="warning" size="sm" />
+							<div>
+								<strong>Tampered or corrupted ciphertext detected.</strong>
+								<p class="mt-1">
+									{downloader.errorMessage ??
+										'AES-256-GCM authentication or SHA-256 verification failed. The download was aborted cleanly before saving.'}
+								</p>
+							</div>
+						</div>
+						<div class="flex flex-wrap gap-3">
+							<button
+								type="button"
+								class="ff-btn ff-btn-secondary"
+								onclick={() => void downloader.retryLoad()}
+							>
+								Retry verification
+							</button>
+							<a class="ff-btn ff-btn-ghost" href={resolve('/')}>Send a file</a>
+						</div>
+					</div>
+				{:else if downloader.phase === 'network_error'}
+					<div class="flex flex-col gap-4" data-testid="state-network-error">
+						<div class="ff-alert ff-alert-amber" role="alert">
+							<Icon name="warning" size="sm" />
+							<div>
+								<strong>Connection interrupted.</strong>
+								<p class="mt-1">{downloader.errorMessage ?? 'Unable to complete the request.'}</p>
+							</div>
+						</div>
+						<div class="flex flex-wrap gap-3">
+							<button
+								type="button"
+								class="ff-btn ff-btn-primary"
+								onclick={() => void downloader.retryLoad()}
+							>
+								Retry
+							</button>
+						</div>
+					</div>
+				{:else if downloader.manifest && downloader.meta}
+					<div class="flex flex-col gap-2.5">
+						<div class="flex flex-wrap items-center gap-2">
+							{#if isExhausted}
+								<span class="ff-tag ff-tag-crimson" data-testid="burned-after-download-badge">
+									<Icon name="burn" size="sm" />
+									<span>Burned after download</span>
+								</span>
+							{:else if !isFinalDownload && downloader.meta.downloadsRemaining !== null}
+								<span class="ff-tag ff-tag-neutral">
+									{downloader.meta.downloadsRemaining} downloads remaining
+								</span>
+							{:else if !isFinalDownload}
+								<span class="ff-tag ff-tag-ok">Unlimited downloads</span>
+							{/if}
+							{#if downloader.meta.requiresPassphrase}
+								<span class="ff-tag ff-tag-neutral">
+									<Icon name="key" size="sm" />
+									<span>Passphrase unlocked</span>
+								</span>
+							{/if}
+						</div>
+
+						<h1 class="break-words text-2xl font-semibold tracking-tight text-ink">
+							{singleFile ? singleFile.path : `${downloader.manifest.files.length} encrypted files`}
+						</h1>
+						<p class="font-mono text-xs text-ink-muted">
+							{formatBytes(downloader.manifest.totalSize)} · {downloader.meta.chunkCount}
+							{downloader.meta.chunkCount === 1 ? 'chunk' : 'chunks'} · Tap the AES-256-GCM badge above
+							for the 4-word safety code
+						</p>
+					</div>
+
+					{#if downloader.manifest.note}
+						<div
+							class="rounded-lg border border-border border-l-2 border-l-teal bg-surface-raised p-4"
+							data-testid="decrypted-note"
+						>
+							<p class="ff-lcd-label mb-1">Encrypted sender note</p>
+							<p class="whitespace-pre-wrap text-sm text-ink">{downloader.manifest.note}</p>
+						</div>
+					{/if}
+
+					{#if downloader.phase === 'downloading'}
+						<div class="flex flex-col gap-3 rounded-xl border border-border bg-surface-raised p-4">
+							<div class="flex items-center justify-between gap-2">
+								<span class="min-w-0 truncate font-mono text-xs font-semibold text-ink">
+									Decrypting {downloader.downloadTargetLabel}…
+								</span>
+								<span
+									class="min-w-[4ch] shrink-0 text-right font-mono text-xs font-semibold text-teal"
+								>
+									{downloader.downloadProgressPercent}%
+								</span>
+							</div>
+							<progress
+								class="ff-meter"
+								value={downloader.downloadProgressPercent}
+								max="100"
+								aria-label="Decryption and download progress"
+							></progress>
+							<div
+								class="grid grid-cols-3 divide-x divide-border overflow-hidden rounded-lg border border-border bg-well"
+							>
+								<div class="flex flex-col gap-0.5 overflow-hidden px-3 py-2">
+									<span class="ff-lcd-label">Decrypted</span>
+									<span class="ff-lcd-value truncate text-xs">
+										{formatBytes(downloader.downloadedBytes)}
+									</span>
+								</div>
+								<div class="flex flex-col gap-0.5 overflow-hidden px-3 py-2">
+									<span class="ff-lcd-label">Chunks</span>
+									<span class="ff-lcd-value truncate text-xs">
+										{downloader.completedChunks} / {downloader.activeTotalChunks}
+									</span>
+								</div>
+								<div class="flex flex-col gap-0.5 overflow-hidden px-3 py-2">
+									<span class="ff-lcd-label">Speed</span>
+									<span class="ff-lcd-value truncate text-xs">
+										{formatSpeed(downloader.bytesPerSecond)}
+									</span>
+								</div>
+							</div>
+							<div>
+								<button
+									type="button"
+									class="ff-btn ff-btn-ghost text-sm"
+									onclick={() => downloader.cancelDownload()}
+								>
+									Cancel download
+								</button>
+							</div>
+						</div>
+					{:else if downloader.phase === 'downloaded'}
+						<div
+							class="ff-alert ff-alert-teal"
+							role="status"
+							data-testid="download-complete-banner"
+						>
+							<Icon name="check" size="sm" />
+							<div>
+								<strong>
+									Download decrypted &amp; verified ({downloader.downloadTargetLabel}).
+								</strong>
+								<p class="mt-0.5 text-xs">
+									Sink: {strategyLabel(downloader.lastStrategy)}.
+									{#if downloader.burnedAfterDownload}
+										All encrypted chunks have now been permanently burned on the server.
+									{/if}
+								</p>
+							</div>
+						</div>
+					{/if}
+
+					{#if !isExhausted}
+						<div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+							<div class="flex flex-wrap items-center gap-3">
+								<button
+									type="button"
+									class="ff-btn ff-btn-primary"
+									disabled={downloader.phase === 'downloading'}
+									onclick={() => void downloader.downloadPrimary()}
+								>
+									<Icon name="download" size="sm" />
+									<span>{isMultiFile ? 'Download all (ZIP)' : 'Decrypt & Download'}</span>
+								</button>
+
+								{#if singleFile && singleFilePreviewKind}
+									<button
+										type="button"
+										class="ff-btn ff-btn-secondary"
+										disabled={downloader.phase === 'downloading' ||
+											downloader.busyPreviewPath !== null}
+										onclick={() => handleOpenPreview(singleFile)}
+									>
+										<span>
+											{downloader.busyPreviewPath === singleFile.path
+												? 'Decrypting preview…'
+												: 'Preview safely'}
+										</span>
+									</button>
+								{/if}
+							</div>
+							<span class="font-mono text-xs text-ink-muted">Streams to disk · O(1) RAM</span>
+						</div>
+					{/if}
+
+					{#if isMultiFile}
+						<div class="flex flex-col gap-2 border-t border-border pt-4">
+							<div class="flex flex-wrap items-center justify-between gap-2">
+								<h2 class="text-sm font-semibold text-ink">Files in this bundle</h2>
+								<span class="font-mono text-xs text-ink-muted">
+									Single-file buttons use random-access range decryption
+								</span>
+							</div>
+							<FileTreeNodes
+								nodes={fileTree}
+								disabled={downloader.phase === 'downloading' || isExhausted}
+								busyPreviewPath={downloader.busyPreviewPath}
+								onDownloadFile={(file) => void downloader.downloadSingleFile(file)}
+								onPreviewFile={(file) => handleOpenPreview(file)}
+							/>
+						</div>
+					{/if}
+				{/if}
+			</div>
+		</main>
+	</div>
+
+	<footer class="border-t border-border">
+		<div
+			class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-4 py-5 font-mono text-xs text-ink-muted sm:px-8"
+		>
+			<p>Container v1 · Zero plaintext on server · Referrer-Policy: no-referrer</p>
+			<p>fileferry.app</p>
+		</div>
 	</footer>
 </div>
 
@@ -626,7 +656,7 @@
 	<div class="flex flex-col gap-4 p-5 sm:p-6">
 		<div class="flex items-center justify-between gap-3 border-b border-border pb-3">
 			<div class="flex items-center gap-2">
-				<Icon name="shield" size="sm" />
+				<span class="text-teal"><Icon name="shield" size="sm" /></span>
 				<h2 class="text-base font-semibold text-ink">Verification &amp; telemetry</h2>
 			</div>
 			<button
@@ -653,22 +683,22 @@
 
 		{#if downloader.meta && downloader.manifest}
 			<dl class="grid grid-cols-2 gap-3 text-xs">
-				<div class="rounded-md border border-border bg-well p-3">
+				<div class="rounded-lg border border-border bg-well p-3">
 					<dt class="ff-lcd-label">Cipher suite</dt>
 					<dd class="mt-1 font-mono text-ink">AES-256-GCM · HKDF-SHA-256</dd>
 				</div>
-				<div class="rounded-md border border-border bg-well p-3">
+				<div class="rounded-lg border border-border bg-well p-3">
 					<dt class="ff-lcd-label">Transfer ID</dt>
 					<dd class="mt-1 truncate font-mono text-ink">{transferId}</dd>
 				</div>
-				<div class="rounded-md border border-border bg-well p-3">
+				<div class="rounded-lg border border-border bg-well p-3">
 					<dt class="ff-lcd-label">Chunks &amp; size</dt>
 					<dd class="mt-1 font-mono text-ink">
 						{downloader.meta.chunkCount} × {formatBytes(downloader.meta.chunkSize)} ·
 						{formatBytes(downloader.manifest.totalSize)}
 					</dd>
 				</div>
-				<div class="rounded-md border border-border bg-well p-3">
+				<div class="rounded-lg border border-border bg-well p-3">
 					<dt class="ff-lcd-label">Storage mode</dt>
 					<dd class="mt-1 font-mono text-ink">
 						{downloader.meta.storageMode === 'direct' ? 'Direct presigned S3/R2' : 'Proxied stream'}

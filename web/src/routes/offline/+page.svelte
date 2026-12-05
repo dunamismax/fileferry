@@ -10,26 +10,29 @@
 
 <a class="ff-skip-link" href="#main-content">Skip to main content</a>
 
-<div
-	class="mx-auto flex min-h-svh max-w-2xl flex-col justify-between gap-6 px-4 py-6 sm:px-6 sm:py-8"
->
-	<header>
-		<nav aria-label="Primary navigation" class="flex items-center justify-between gap-4">
-			<a href={resolve('/')} class="flex items-center gap-3 no-underline">
+<div class="flex min-h-svh flex-col bg-bg text-ink">
+	<header class="ff-masthead">
+		<nav
+			aria-label="Primary navigation"
+			class="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3.5 sm:px-8"
+		>
+			<a href={resolve('/')} class="flex items-center gap-2.5 no-underline">
 				<span class="ff-mark">
-					<Icon name="ferry" size="md" />
+					<Icon name="ferry" size="sm" />
+					<span class="ff-mark-dot" aria-hidden="true"></span>
 				</span>
-				<div>
-					<p class="font-mono text-sm font-semibold tracking-wider text-ink uppercase">FileFerry</p>
-					<p class="font-mono text-xs text-ink-muted">Zero-knowledge cargo vault</p>
-				</div>
+				<span class="text-sm font-semibold tracking-tight text-ink">FileFerry</span>
 			</a>
-			<a class="ff-btn ff-btn-ghost text-sm" href={resolve('/')}>Retry</a>
+			<a class="ff-btn ff-btn-secondary min-h-9 px-3 py-1.5 text-xs" href={resolve('/')}>Retry</a>
 		</nav>
 	</header>
 
-	<main id="main-content" tabindex="-1">
-		<section class="ff-card flex flex-col gap-4 p-6 sm:p-8" aria-label="Offline notice">
+	<main
+		id="main-content"
+		tabindex="-1"
+		class="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-4 py-8 sm:px-6"
+	>
+		<section class="ff-vault-frame flex flex-col gap-4 p-6 sm:p-8" aria-label="Offline notice">
 			<div class="flex items-center gap-3">
 				<span class="ff-tag ff-tag-amber">
 					<Icon name="warning" size="sm" />
@@ -52,10 +55,12 @@
 		</section>
 	</main>
 
-	<footer
-		class="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-4 text-xs text-ink-muted"
-	>
-		<p class="font-mono">Zero-cache Service Worker · Zero transfer persistence</p>
-		<p class="font-mono">fileferry.app</p>
+	<footer class="border-t border-border">
+		<div
+			class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-4 py-5 font-mono text-xs text-ink-muted sm:px-8"
+		>
+			<p>Zero-cache Service Worker · Zero transfer persistence</p>
+			<p>fileferry.app</p>
+		</div>
 	</footer>
 </div>

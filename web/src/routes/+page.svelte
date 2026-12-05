@@ -44,6 +44,9 @@
 			uploader.phase === 'paused' ||
 			uploader.phase === 'finalizing'
 	);
+	const isIdleBay = $derived(
+		uploader.entries.length === 0 && !isTransferActive && uploader.phase !== 'complete'
+	);
 
 	interface RetentionOption {
 		seconds: number;
@@ -241,10 +244,12 @@
 {#if isDragging}
 	<div class="ff-drop-overlay" role="presentation">
 		<div class="ff-drop-overlay-frame">
-			<span class="ff-mark">
-				<Icon name="upload" size="lg" />
+			<span class="ff-bay-icon">
+				<Icon name="upload" size="md" />
 			</span>
-			<p class="text-xl font-semibold text-ink">Drop files or folders into the Cargo Bay</p>
+			<p class="text-xl font-semibold tracking-tight text-ink">
+				Drop files or folders into the Cargo Bay
+			</p>
 			<p class="text-sm text-ink-secondary">
 				Encrypted locally with AES-256-GCM before a single byte leaves your browser.
 			</p>
@@ -254,54 +259,57 @@
 
 <a class="ff-skip-link" href="#main-content">Skip to main content</a>
 
-<div
-	class="mx-auto flex min-h-svh max-w-4xl flex-col justify-between gap-6 px-4 py-6 sm:px-6 sm:py-8"
->
-	<header>
-		<nav aria-label="Primary navigation" class="flex flex-wrap items-center justify-between gap-4">
-			<div class="flex items-center gap-3">
+<div class="flex min-h-svh flex-col bg-bg text-ink">
+	<header class="ff-masthead">
+		<nav
+			aria-label="Primary navigation"
+			class="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3.5 sm:px-8"
+		>
+			<a href={resolve('/')} class="flex min-w-0 items-center gap-2.5 no-underline">
 				<span class="ff-mark">
-					<Icon name="ferry" size="md" />
+					<Icon name="ferry" size="sm" />
+					<span class="ff-mark-dot" aria-hidden="true"></span>
 				</span>
-				<div>
-					<p class="font-mono text-sm font-semibold tracking-wider text-ink uppercase">FileFerry</p>
-					<p class="font-mono text-xs text-ink-muted">Zero-knowledge cargo vault</p>
-				</div>
-			</div>
-			<div class="flex flex-wrap items-center gap-2">
+				<span class="flex min-w-0 items-baseline gap-2">
+					<span class="text-sm font-semibold tracking-tight text-ink">FileFerry</span>
+					<span class="hidden font-mono text-xs text-ink-muted sm:inline">zero-knowledge</span>
+				</span>
+			</a>
+
+			<div class="hidden items-center gap-6 md:flex">
 				{#each HEADER_NAV_PAGES as item (item.key)}
-					<a
-						href={resolve(item.path)}
-						class="ff-btn ff-btn-ghost hidden min-h-9 px-3 py-1.5 text-sm md:inline-flex"
-					>
+					<a href={resolve(item.path)} class="ff-nav-link">
 						{item.navLabel}
 					</a>
 				{/each}
-				<ThemeToggle compact />
 			</div>
+
+			<ThemeToggle compact />
 		</nav>
 	</header>
 
-	<main id="main-content" tabindex="-1" class="flex flex-col gap-5">
-		<div class="flex flex-col gap-2">
-			<div class="flex flex-wrap items-center gap-2">
-				<span class="ff-tag ff-tag-teal">
-					<Icon name="shield" size="sm" />
-					<span>AES-256-GCM · Browser-only key</span>
+	<main
+		id="main-content"
+		tabindex="-1"
+		class="mx-auto flex w-full max-w-4xl flex-1 flex-col justify-center gap-7 px-4 py-8 sm:px-6 sm:py-12"
+	>
+		{#if isIdleBay}
+			<div class="flex flex-col items-center gap-3 text-center">
+				<span class="ff-eyebrow">
+					<span class="ff-live-dot" aria-hidden="true"></span>
+					<span>AES-256-GCM · Browser-Only #k= Key</span>
 				</span>
-				<span class="ff-tag ff-tag-amber">
-					<Icon name="burn" size="sm" />
-					<span>Burn after download</span>
-				</span>
+				<h1
+					class="max-w-2xl text-3xl font-semibold tracking-tight text-balance text-ink sm:text-4xl"
+				>
+					{PAGES.home.heading}
+				</h1>
+				<p class="max-w-lg text-sm leading-relaxed text-ink-secondary sm:text-base">
+					Zero sign-up, atomic burn-after-download, and constant-memory streaming up to
+					{formatBytes(uploader.maxAllowedBytes)} free.
+				</p>
 			</div>
-			<h1 class="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-				Zero-knowledge encrypted file transfer
-			</h1>
-			<p class="max-w-2xl text-sm text-ink-secondary sm:text-base">
-				Drop files or folders below. Everything encrypts locally in 5 MiB chunks before upload, and
-				the decryption key stays strictly in the URL fragment.
-			</p>
-		</div>
+		{/if}
 
 		<div class="sr-only" role="status" aria-live="polite" data-testid="upload-live-region">
 			{liveAnnouncement}
@@ -332,146 +340,222 @@
 				onReset={() => uploader.reset()}
 			/>
 		{:else if isTransferActive}
-			<section class="ff-card flex flex-col gap-5 p-5 sm:p-6" aria-label="Active encrypted upload">
-				<div class="flex flex-wrap items-center justify-between gap-3">
+			<section class="ff-vault-frame" aria-label="Active encrypted upload">
+				<h1 class="sr-only">Active encrypted upload</h1>
+				<div
+					class="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4 sm:px-6"
+				>
 					<div class="flex flex-wrap items-center gap-2">
 						<span class="ff-tag ff-tag-teal">
 							<Icon name="vault-lock" size="sm" />
-							<span>AES-256-GCM · Client-side</span>
+							<span>AES-256-GCM · Streaming</span>
 						</span>
 						{#if uploader.phase === 'paused'}
 							<span class="ff-tag ff-tag-amber">Paused</span>
 						{/if}
 					</div>
 					<span
-						class="min-w-[4ch] text-right font-mono text-sm font-semibold text-ink"
+						class="min-w-[4ch] text-right font-mono text-xl font-semibold text-ink"
 						data-testid="upload-percent"
 					>
 						{uploader.progressPercent}%
 					</span>
 				</div>
 
-				<div class="flex flex-col gap-2">
-					<p class="min-h-[1.35rem] truncate text-sm font-medium text-ink">
-						{uploader.statusDetail}
-					</p>
-					<progress
-						class="ff-meter"
-						value={uploader.progressPercent}
-						max="100"
-						aria-label="Encrypted upload progress"
-					></progress>
-				</div>
+				<div class="flex flex-col gap-5 p-5 sm:p-6">
+					<div class="flex flex-col gap-2">
+						<div class="flex items-center justify-between gap-3 text-xs">
+							<p class="min-h-[1.25rem] truncate font-medium text-ink-secondary">
+								{uploader.statusDetail}
+							</p>
+							<span class="hidden shrink-0 font-mono text-ink-muted sm:inline">
+								Zero plaintext sent
+							</span>
+						</div>
+						<progress
+							class="ff-meter"
+							value={uploader.progressPercent}
+							max="100"
+							aria-label="Encrypted upload progress"
+						></progress>
+					</div>
 
-				<div class="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Upload telemetry">
-					<div class="ff-lcd flex flex-col gap-1 overflow-hidden">
-						<span class="ff-lcd-label">Transferred</span>
-						<span class="ff-lcd-value truncate text-xs sm:text-sm">
-							{formatBytes(uploader.uploadedBytes)} / {formatBytes(uploader.totalBytes)}
-						</span>
-					</div>
-					<div class="ff-lcd flex flex-col gap-1 overflow-hidden">
-						<span class="ff-lcd-label">Chunks</span>
-						<span class="ff-lcd-value truncate text-xs sm:text-sm" data-testid="upload-chunks">
-							Chunk {uploader.completedChunks} / {uploader.totalChunks}
-						</span>
-					</div>
-					<div class="ff-lcd flex flex-col gap-1 overflow-hidden">
-						<span class="ff-lcd-label">Speed</span>
-						<span class="ff-lcd-value truncate text-xs sm:text-sm">
-							{formatSpeed(uploader.bytesPerSecond)}
-						</span>
-					</div>
-					<div class="ff-lcd flex flex-col gap-1 overflow-hidden">
-						<span class="ff-lcd-label">ETA</span>
-						<span class="ff-lcd-value truncate text-xs sm:text-sm">
-							{uploader.etaSeconds !== null ? formatDuration(uploader.etaSeconds) : '—'}
-						</span>
-					</div>
-				</div>
-
-				<div class="flex flex-wrap items-center gap-3">
-					{#if uploader.phase === 'paused'}
-						<button
-							type="button"
-							class="ff-btn ff-btn-primary"
-							onclick={() => void uploader.resume()}
-						>
-							Resume upload
-						</button>
-					{:else}
-						<button
-							type="button"
-							class="ff-btn ff-btn-secondary"
-							disabled={uploader.phase !== 'uploading'}
-							onclick={() => uploader.pause()}
-						>
-							Pause upload
-						</button>
-					{/if}
-					<button
-						type="button"
-						class="ff-btn ff-btn-danger"
-						disabled={uploader.phase === 'finalizing'}
-						onclick={() => void uploader.cancel()}
+					<div
+						class="grid grid-cols-2 divide-x divide-y divide-border overflow-hidden rounded-lg border border-border bg-well sm:grid-cols-4 sm:divide-y-0"
+						aria-label="Upload telemetry"
 					>
-						Cancel &amp; wipe
-					</button>
+						<div class="flex flex-col gap-1 overflow-hidden px-3.5 py-3">
+							<span class="ff-lcd-label">Transferred</span>
+							<span class="ff-lcd-value truncate text-xs sm:text-sm">
+								{formatBytes(uploader.uploadedBytes)} / {formatBytes(uploader.totalBytes)}
+							</span>
+						</div>
+						<div class="flex flex-col gap-1 overflow-hidden px-3.5 py-3">
+							<span class="ff-lcd-label">Chunks</span>
+							<span class="ff-lcd-value truncate text-xs sm:text-sm" data-testid="upload-chunks">
+								Chunk {uploader.completedChunks} / {uploader.totalChunks}
+							</span>
+						</div>
+						<div class="flex flex-col gap-1 overflow-hidden px-3.5 py-3">
+							<span class="ff-lcd-label">Throughput</span>
+							<span class="ff-lcd-value truncate text-xs sm:text-sm">
+								{formatSpeed(uploader.bytesPerSecond)}
+							</span>
+						</div>
+						<div class="flex flex-col gap-1 overflow-hidden px-3.5 py-3">
+							<span class="ff-lcd-label">ETA</span>
+							<span class="ff-lcd-value truncate text-xs sm:text-sm">
+								{uploader.etaSeconds !== null ? formatDuration(uploader.etaSeconds) : '—'}
+							</span>
+						</div>
+					</div>
+
+					<div class="flex flex-wrap items-center gap-3">
+						{#if uploader.phase === 'paused'}
+							<button
+								type="button"
+								class="ff-btn ff-btn-primary"
+								onclick={() => void uploader.resume()}
+							>
+								Resume upload
+							</button>
+						{:else}
+							<button
+								type="button"
+								class="ff-btn ff-btn-secondary"
+								disabled={uploader.phase !== 'uploading'}
+								onclick={() => uploader.pause()}
+							>
+								Pause upload
+							</button>
+						{/if}
+						<button
+							type="button"
+							class="ff-btn ff-btn-danger"
+							disabled={uploader.phase === 'finalizing'}
+							onclick={() => void uploader.cancel()}
+						>
+							Cancel &amp; wipe
+						</button>
+					</div>
 				</div>
 			</section>
 		{:else}
 			<form class="flex flex-col gap-4" onsubmit={handleSubmit}>
 				{#if uploader.entries.length === 0}
-					<div
-						class="ff-bay"
-						data-dragging={isDragging ? 'true' : 'false'}
-						data-state={uploader.errorMessage ? 'error' : 'idle'}
-						aria-label="Encrypted Cargo Bay"
-					>
-						<span class="ff-mark">
-							<Icon name="vault-lock" size="lg" />
-						</span>
-						<div class="flex flex-col gap-1">
-							<p class="text-lg font-semibold text-ink">Drop files or a folder to encrypt</p>
-							<p class="max-w-md text-sm text-ink-secondary">
-								Zero sign-up · Up to {formatBytes(uploader.maxAllowedBytes)} per transfer · Paste from
-								clipboard with Ctrl/Cmd+V
-							</p>
+					<div class="ff-vault-frame">
+						<div
+							class="ff-bay"
+							data-dragging={isDragging ? 'true' : 'false'}
+							data-state={uploader.errorMessage ? 'error' : 'idle'}
+							aria-label="Encrypted Cargo Bay"
+						>
+							<span class="ff-bay-icon">
+								<Icon name="vault-lock" size="md" />
+							</span>
+							<div class="flex flex-col gap-1">
+								<p class="text-base font-semibold text-ink sm:text-lg">
+									Drop files or a folder to encrypt
+								</p>
+								<p class="max-w-md font-mono text-xs text-ink-muted">
+									Up to {formatBytes(uploader.maxAllowedBytes)} per transfer · Paste with Ctrl/Cmd+V
+								</p>
+							</div>
+							<div class="flex flex-wrap justify-center gap-2.5 pt-1">
+								<button
+									type="button"
+									class="ff-btn ff-btn-primary"
+									onclick={() => fileInputEl?.click()}
+								>
+									<Icon name="upload" size="sm" />
+									<span>Choose files</span>
+								</button>
+								<button
+									type="button"
+									class="ff-btn ff-btn-secondary"
+									onclick={() => folderInputEl?.click()}
+								>
+									<Icon name="folder" size="sm" />
+									<span>Choose folder</span>
+								</button>
+							</div>
 						</div>
-						<div class="flex flex-wrap justify-center gap-3">
+
+						<!-- Docked policy bar visible immediately before dropping -->
+						<div class="ff-policy-dock flex flex-wrap items-center justify-between gap-3">
+							<div class="flex flex-wrap items-center gap-x-4 gap-y-2.5">
+								<fieldset class="flex flex-wrap items-center gap-2">
+									<legend class="sr-only">Expires in</legend>
+									<span class="ff-lcd-label" aria-hidden="true">Expires</span>
+									<div class="ff-seg-track" role="group" aria-label="Retention duration">
+										{#each retentionOptions as opt (opt.seconds)}
+											<button
+												type="button"
+												class="ff-pill"
+												aria-pressed={uploader.retentionSeconds === opt.seconds}
+												disabled={opt.proOnly}
+												onclick={() => {
+													uploader.retentionSeconds = opt.seconds;
+												}}
+											>
+												<span>{opt.label}</span>
+												{#if opt.proOnly}
+													<span class="text-amber">Pro</span>
+												{/if}
+											</button>
+										{/each}
+									</div>
+								</fieldset>
+
+								<fieldset class="flex flex-wrap items-center gap-2">
+									<legend class="sr-only">Downloads</legend>
+									<span class="ff-lcd-label" aria-hidden="true">Limit</span>
+									<div class="ff-seg-track" role="group" aria-label="Download limit">
+										{#each downloadOptions as opt (opt.label)}
+											<button
+												type="button"
+												class="ff-pill"
+												data-burn={opt.value === 1 ? 'true' : undefined}
+												aria-pressed={uploader.maxDownloads === opt.value}
+												disabled={opt.proOnly}
+												onclick={() => {
+													uploader.maxDownloads = opt.value;
+												}}
+											>
+												<span>{opt.label}</span>
+												{#if opt.proOnly}
+													<span class="text-amber">Pro</span>
+												{/if}
+											</button>
+										{/each}
+									</div>
+								</fieldset>
+							</div>
+
 							<button
 								type="button"
-								class="ff-btn ff-btn-primary"
-								onclick={() => fileInputEl?.click()}
+								class="ff-btn ff-btn-secondary min-h-9 px-3 py-1.5 font-mono text-xs"
+								aria-pressed={uploader.usePassphrase}
+								onclick={() => {
+									uploader.usePassphrase = !uploader.usePassphrase;
+								}}
 							>
-								<Icon name="upload" size="sm" />
-								<span>Choose files</span>
+								<Icon name="key" size="sm" />
+								<span>Passphrase: {uploader.usePassphrase ? 'On' : 'Off'}</span>
 							</button>
-							<button
-								type="button"
-								class="ff-btn ff-btn-secondary"
-								onclick={() => folderInputEl?.click()}
-							>
-								<Icon name="folder" size="sm" />
-								<span>Choose folder</span>
-							</button>
-						</div>
-						<div class="flex flex-wrap justify-center gap-2 pt-1">
-							<span class="ff-tag ff-tag-neutral">5 MiB STREAM Chunks</span>
-							<span class="ff-tag ff-tag-neutral">O(1) RAM Streaming</span>
-							<span class="ff-tag ff-tag-neutral">Zero Plaintext Fallback</span>
 						</div>
 					</div>
 				{:else}
-					<div class="ff-card flex flex-col gap-5 p-5 sm:p-6">
+					<div class="ff-vault-frame">
 						<div
-							class="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4"
+							class="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4 sm:px-6"
 						>
 							<div class="flex flex-col gap-0.5">
-								<h2 class="text-base font-semibold text-ink">
+								<span class="ff-lcd-label">Cargo Bay · Ready to seal</span>
+								<h1 class="text-lg font-semibold tracking-tight text-ink sm:text-xl">
 									Staged cargo ({uploader.entries.length}
 									{uploader.entries.length === 1 ? 'file' : 'files'})
-								</h2>
+								</h1>
 								<p class="font-mono text-xs text-ink-muted">
 									{formatBytes(uploader.totalStagedBytes)} / {formatBytes(uploader.maxAllowedBytes)}
 									limit
@@ -480,21 +564,21 @@
 							<div class="flex flex-wrap items-center gap-2">
 								<button
 									type="button"
-									class="ff-btn ff-btn-secondary text-sm"
+									class="ff-btn ff-btn-secondary min-h-9 px-3 py-1.5 text-xs"
 									onclick={() => fileInputEl?.click()}
 								>
 									Add files
 								</button>
 								<button
 									type="button"
-									class="ff-btn ff-btn-ghost text-sm"
+									class="ff-btn ff-btn-ghost min-h-9 px-3 py-1.5 text-xs"
 									onclick={() => folderInputEl?.click()}
 								>
 									Add folder
 								</button>
 								<button
 									type="button"
-									class="ff-btn ff-btn-ghost text-sm"
+									class="ff-btn ff-btn-ghost min-h-9 px-3 py-1.5 text-xs"
 									onclick={() => uploader.clearFiles()}
 								>
 									Clear
@@ -502,13 +586,14 @@
 							</div>
 						</div>
 
-						<ul class="flex max-h-60 flex-col gap-2 overflow-y-auto" aria-label="Staged files">
+						<ul
+							class="max-h-60 divide-y divide-border overflow-y-auto bg-well"
+							aria-label="Staged files"
+						>
 							{#each uploader.entries as entry (entry.id)}
-								<li
-									class="flex items-center justify-between gap-3 rounded-md border border-border bg-well px-3 py-2"
-								>
+								<li class="flex items-center justify-between gap-3 px-5 py-3 sm:px-6">
 									<div class="flex min-w-0 items-center gap-2.5">
-										<span class="shrink-0 text-teal">
+										<span class="shrink-0 text-ink-muted">
 											<Icon name={glyphForFile(entry.path, entry.mime)} size="sm" />
 										</span>
 										<span class="truncate font-mono text-xs text-ink sm:text-sm" title={entry.path}>
@@ -530,71 +615,42 @@
 							{/each}
 						</ul>
 
-						{#if uploader.isOverSizeLimit}
-							<div class="ff-alert ff-alert-crimson" role="alert">
-								<Icon name="warning" size="sm" />
-								<div>
-									<strong>Transfer exceeds tier limit.</strong> Selected files total
-									{formatBytes(uploader.totalStagedBytes)}, above the
-									{formatBytes(uploader.maxAllowedBytes)} limit. Remove files to continue.
-								</div>
+						{#if uploader.isOverSizeLimit || uploader.errorMessage}
+							<div class="flex flex-col gap-3 border-t border-border px-5 py-4 sm:px-6">
+								{#if uploader.isOverSizeLimit}
+									<div class="ff-alert ff-alert-crimson" role="alert">
+										<Icon name="warning" size="sm" />
+										<div>
+											<strong>Transfer exceeds tier limit.</strong> Selected files total
+											{formatBytes(uploader.totalStagedBytes)}, above the
+											{formatBytes(uploader.maxAllowedBytes)} limit. Remove files to continue.
+										</div>
+									</div>
+								{/if}
+
+								{#if uploader.errorMessage}
+									<div class="ff-alert ff-alert-crimson" role="alert">
+										<Icon name="warning" size="sm" />
+										<span>{uploader.errorMessage}</span>
+									</div>
+								{/if}
 							</div>
 						{/if}
 
-						{#if uploader.errorMessage}
-							<div class="ff-alert ff-alert-crimson" role="alert">
-								<Icon name="warning" size="sm" />
-								<span>{uploader.errorMessage}</span>
+						<div class="flex flex-col gap-4 border-t border-border px-5 py-4 sm:px-6">
+							<div class="flex flex-col gap-1.5">
+								<label class="ff-field-label" for="ff-sender-note">
+									Encrypted sender note <span class="font-normal text-ink-muted">(optional)</span>
+								</label>
+								<textarea
+									id="ff-sender-note"
+									rows="2"
+									maxlength={MAX_NOTE_LENGTH}
+									class="ff-field resize-y"
+									placeholder="Add context for the recipient — encrypted inside the manifest"
+									bind:value={uploader.note}></textarea>
 							</div>
-						{/if}
 
-						<div class="grid gap-4 border-t border-border pt-4 sm:grid-cols-2">
-							<fieldset class="flex flex-col gap-2">
-								<legend class="ff-field-label">Expires in</legend>
-								<div class="flex flex-wrap gap-2" role="group" aria-label="Retention duration">
-									{#each retentionOptions as opt (opt.seconds)}
-										<button
-											type="button"
-											class="ff-pill"
-											aria-pressed={uploader.retentionSeconds === opt.seconds}
-											disabled={opt.proOnly}
-											onclick={() => {
-												uploader.retentionSeconds = opt.seconds;
-											}}
-										>
-											<span>{opt.label}</span>
-											{#if opt.proOnly}
-												<span class="text-xs text-amber">Pro</span>
-											{/if}
-										</button>
-									{/each}
-								</div>
-							</fieldset>
-
-							<fieldset class="flex flex-col gap-2">
-								<legend class="ff-field-label">Downloads</legend>
-								<div class="flex flex-wrap gap-2" role="group" aria-label="Download limit">
-									{#each downloadOptions as opt (opt.label)}
-										<button
-											type="button"
-											class="ff-pill"
-											aria-pressed={uploader.maxDownloads === opt.value}
-											disabled={opt.proOnly}
-											onclick={() => {
-												uploader.maxDownloads = opt.value;
-											}}
-										>
-											<span>{opt.label}</span>
-											{#if opt.proOnly}
-												<span class="text-xs text-amber">Pro</span>
-											{/if}
-										</button>
-									{/each}
-								</div>
-							</fieldset>
-						</div>
-
-						<div class="flex flex-col gap-3 border-t border-border pt-4">
 							<label class="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-ink">
 								<input
 									type="checkbox"
@@ -606,7 +662,7 @@
 
 							{#if uploader.usePassphrase}
 								<div
-									class="flex flex-col gap-2 rounded-md border border-border bg-surface-raised p-3.5"
+									class="flex flex-col gap-2 rounded-lg border border-border bg-surface-raised p-4"
 								>
 									<label class="ff-field-label" for="ff-upload-passphrase">
 										Transfer passphrase
@@ -644,26 +700,61 @@
 									</div>
 								</div>
 							{/if}
+						</div>
 
-							<div class="flex flex-col gap-1.5">
-								<label class="ff-field-label" for="ff-sender-note">
-									Encrypted sender note <span class="font-normal text-ink-muted">(optional)</span>
-								</label>
-								<textarea
-									id="ff-sender-note"
-									rows="2"
-									maxlength={MAX_NOTE_LENGTH}
-									class="ff-field resize-y"
-									placeholder="Add context for the recipient — encrypted inside the manifest"
-									bind:value={uploader.note}></textarea>
-							</div>
+						<div class="ff-policy-dock grid gap-4 sm:grid-cols-2">
+							<fieldset class="flex flex-col gap-1.5">
+								<legend class="ff-lcd-label">Expires in</legend>
+								<div class="ff-seg-track w-fit" role="group" aria-label="Retention duration">
+									{#each retentionOptions as opt (opt.seconds)}
+										<button
+											type="button"
+											class="ff-pill"
+											aria-pressed={uploader.retentionSeconds === opt.seconds}
+											disabled={opt.proOnly}
+											onclick={() => {
+												uploader.retentionSeconds = opt.seconds;
+											}}
+										>
+											<span>{opt.label}</span>
+											{#if opt.proOnly}
+												<span class="text-amber">Pro</span>
+											{/if}
+										</button>
+									{/each}
+								</div>
+							</fieldset>
+
+							<fieldset class="flex flex-col gap-1.5">
+								<legend class="ff-lcd-label">Downloads</legend>
+								<div class="ff-seg-track w-fit" role="group" aria-label="Download limit">
+									{#each downloadOptions as opt (opt.label)}
+										<button
+											type="button"
+											class="ff-pill"
+											data-burn={opt.value === 1 ? 'true' : undefined}
+											aria-pressed={uploader.maxDownloads === opt.value}
+											disabled={opt.proOnly}
+											onclick={() => {
+												uploader.maxDownloads = opt.value;
+											}}
+										>
+											<span>{opt.label}</span>
+											{#if opt.proOnly}
+												<span class="text-amber">Pro</span>
+											{/if}
+										</button>
+									{/each}
+								</div>
+							</fieldset>
 						</div>
 
 						<div
-							class="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4"
+							class="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-surface px-5 py-4 sm:px-6"
 						>
-							<p class="font-mono text-xs text-ink-muted">
-								Zero plaintext leaves this browser · Key lives strictly in #k=
+							<p class="flex items-center gap-2 font-mono text-xs text-ink-muted">
+								<span class="text-teal"><Icon name="shield" size="sm" /></span>
+								<span>Zero plaintext leaves this browser · Key stays in #k=</span>
 							</p>
 							<button type="submit" class="ff-btn ff-btn-primary" disabled={!uploader.canStart}>
 								<Icon name="vault-lock" size="sm" />
@@ -682,6 +773,36 @@
 			</form>
 		{/if}
 
+		{#if isIdleBay}
+			<section
+				aria-label="Zero-knowledge architecture guarantees"
+				class="grid gap-5 pt-1 text-xs sm:grid-cols-3 sm:gap-6"
+			>
+				<div class="border-t border-border pt-3.5">
+					<p class="font-mono text-xs text-ink-muted">01 · ZERO-KNOWLEDGE</p>
+					<h2 class="mt-1 text-sm font-semibold text-ink">Key never leaves the URL</h2>
+					<p class="mt-1 leading-relaxed text-ink-secondary">
+						A 256-bit secret stays strictly in <code class="font-mono">#k=</code> and encrypts filenames,
+						paths, and bytes locally.
+					</p>
+				</div>
+				<div class="border-t border-border pt-3.5">
+					<p class="font-mono text-xs text-ink-muted">02 · EPHEMERAL</p>
+					<h2 class="mt-1 text-sm font-semibold text-ink">Atomic burn-after-1</h2>
+					<p class="mt-1 leading-relaxed text-ink-secondary">
+						Link previews never decrement counts. Encrypted chunks vanish immediately when claimed.
+					</p>
+				</div>
+				<div class="border-t border-border pt-3.5">
+					<p class="font-mono text-xs text-ink-muted">03 · VERIFIABLE</p>
+					<h2 class="mt-1 text-sm font-semibold text-ink">MIT open source &amp; O(1) RAM</h2>
+					<p class="mt-1 leading-relaxed text-ink-secondary">
+						5 MiB STREAM chunks, zero access logs, and live SHA-256 bundle verification.
+					</p>
+				</div>
+			</section>
+		{/if}
+
 		<RecentTransfers
 			records={localHistory}
 			onBurn={handleLocalBurned}
@@ -689,17 +810,21 @@
 		/>
 	</main>
 
-	<footer class="flex flex-col gap-3 border-t border-border pt-4 text-xs text-ink-muted">
-		<nav aria-label="Footer navigation" class="flex flex-wrap items-center gap-x-4 gap-y-2">
-			{#each FOOTER_NAV_PAGES as item (item.key)}
-				<a href={resolve(item.path)} class="font-medium text-ink-secondary hover:text-teal">
-					{item.navLabel}
-				</a>
-			{/each}
-		</nav>
-		<div class="flex flex-wrap items-center justify-between gap-2 font-mono">
-			<p>Container v1 · HKDF-SHA-256 · Zero tracking · Zero access logs</p>
-			<p>fileferry.app</p>
+	<footer class="border-t border-border">
+		<div
+			class="mx-auto flex max-w-5xl flex-col gap-3 px-4 py-5 text-xs text-ink-muted sm:flex-row sm:items-center sm:justify-between sm:px-8"
+		>
+			<nav aria-label="Footer navigation" class="flex flex-wrap items-center gap-x-5 gap-y-2">
+				{#each FOOTER_NAV_PAGES as item (item.key)}
+					<a href={resolve(item.path)} class="font-medium text-ink-secondary hover:text-ink">
+						{item.navLabel}
+					</a>
+				{/each}
+			</nav>
+			<p class="flex items-center gap-2 font-mono">
+				<span class="ff-live-dot" aria-hidden="true"></span>
+				<span>Container v1 · Zero logs · MIT</span>
+			</p>
 		</div>
 	</footer>
 </div>

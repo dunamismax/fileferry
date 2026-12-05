@@ -97,7 +97,7 @@ test('serves / with strict CSP, security headers, immutable assets, zero overflo
 	expect(csp).not.toContain('unsafe-inline');
 
 	await expect(page.getByRole('heading', { level: 1 })).toContainText(
-		'Zero-knowledge encrypted file transfer'
+		'Send files the server can never read.'
 	);
 
 	expect(immutableAssets.length).toBeGreaterThan(0);

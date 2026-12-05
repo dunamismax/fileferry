@@ -1,14 +1,14 @@
-# FileFerry Design System — Tactile Vault
+# FileFerry Design System — Swiss Editorial Vault
 
-FileFerry's interface is a **Tactile Vault**: a maritime cargo deck built like a precision cryptographic instrument. Every surface communicates physical containment, verifiable encryption, and clean ephemeral disposal — without decorative clutter, tracking widgets, or layout shift.
+FileFerry's interface is a **Swiss Editorial Vault**: high-contrast monochrome architectural precision paired with surgical cryptographic status indicators. Every surface communicates physical containment, verifiable encryption, and clean ephemeral disposal — without decorative clutter, badge spam, tracking widgets, or layout shift.
 
 ## Core Principles
 
-1. **Zero-knowledge clarity over marketing fluff.** The Cargo Bay (`/`) and Recipient Vault (`/d/[id]`) put file transfer, encryption status, burn policy, and cryptographic verification front and center.
-2. **Dark by default, Light first-class.** Dark mode (`data-theme="dark"`) is the default hull theme for low-glare instrument clarity; Light mode (`data-theme="light"`) is a crisp technical-ledger counterpart. Both themes are set pre-paint before first render (zero flash of unstyled or wrong theme) and pass WCAG 2.2 AA contrast on every token pair.
-3. **Tabular telemetry, zero layout shift.** Transfer speeds (`MB/s`), chunk counts (`12 / 40`), byte sizes, countdown timers, and hashes use `font-variant-numeric: tabular-nums` and reserved dimensions so active uploads never jitter.
-4. **Accessible, calm motion.** No infinite `transform` animations (which break touch targets and visual stability). State transitions use crisp border, background, and opacity changes that honor `prefers-reduced-motion: reduce`.
-5. **Strict CSP compliance.** Zero inline `style="..."` attributes and zero `<style>` tags in rendered HTML. Every visual state is driven by semantic CSS classes and data attributes.
+1. **Zero-knowledge clarity over marketing fluff.** The Cargo Bay (`/`) and Recipient Vault (`/d/[id]`) put file transfer, docked burn/retention controls, encryption status, and cryptographic verification front and center.
+2. **Dark by default, Light first-class.** Dark mode (`data-theme="dark"`) uses pure zinc obsidian (`#09090b`) for calm instrument clarity; Light mode (`data-theme="light"`) uses crisp gallery paper (`#fafafa`). Both themes are set pre-paint before first render and pass WCAG 2.2 AA contrast on every token pair.
+3. **Monochrome primary actions, surgical color semantics.** Primary actions use high-contrast monochrome fills (`#fafafa` on dark, `#09090b` on light). Emerald (`--ff-teal` / `--ff-ok`) is reserved strictly for cryptographic verification and active encryption; Amber is reserved strictly for burn-after-download and expiry warnings; Crimson is reserved strictly for destructive burns and tamper alerts.
+4. **Tabular telemetry, zero layout shift.** Transfer speeds (`MB/s`), chunk counts (`12 / 40`), byte sizes, countdown timers, and hashes use `font-variant-numeric: tabular-nums` and reserved dimensions inside hairline-divided grids so active uploads never jitter.
+5. **Strict CSP compliance & calm motion.** Zero inline `style="..."` attributes, zero `<style>` tags in rendered HTML, and zero infinite `transform` animations.
 
 ## Color Architecture
 
@@ -16,49 +16,45 @@ FileFerry's interface is a **Tactile Vault**: a maritime cargo deck built like a
 
 | Token | Value | Role |
 | --- | --- | --- |
-| `--ff-bg` | `#080c12` | Deep ocean-obsidian hull canvas |
-| `--ff-surface` | `#0f1621` | Primary bulkhead cards and Cargo Bay |
-| `--ff-surface-raised` | `#162030` | Elevated bars, segmented controls, headers |
-| `--ff-well` | `#090e15` | Recessed LCD readouts, code wells, inputs |
-| `--ff-border` | `#243247` | Structural hairline dividers |
-| `--ff-border-strong` | `#3a5070` | Interactive borders and focused outlines |
-| `--ff-ink` | `#eef4fa` | Primary text (>= 14:1 on surfaces) |
-| `--ff-ink-secondary` | `#b4c5d8` | Body copy and labels (>= 9:1 on surfaces) |
-| `--ff-ink-muted` | `#8ca2bc` | Metadata and hints (>= 5.3:1 on raised surfaces; never dimmed with `opacity`) |
-| `--ff-teal` | `#2dd4bf` | Verified E2EE accents, focus rings, active borders |
-| `--ff-teal-solid` | `#2dd4bf` | Primary tactile button fill (paired with `#041517` ink, >= 10:1) |
-| `--ff-teal-soft` | `#0d2a2d` | Verified E2EE badge surface (paired with `#5eead4` ink) |
-| `--ff-amber` | `#fbbf24` | Burn-after-download & expiry warning text/icons |
-| `--ff-amber-soft` | `#2a1d08` | Burn/expiry badge surface (paired with `#fcd34d` ink) |
+| `--ff-bg` | `#09090b` | Pure zinc obsidian canvas |
+| `--ff-surface` | `#111114` | Primary architectural vault frames and cards |
+| `--ff-surface-raised` | `#18181d` | Docked policy bars, recessed headers, raised sections |
+| `--ff-well` | `#050507` | Recessed LCD readouts, segmented tracks, code wells, inputs |
+| `--ff-border` | `#24242b` | Structural 1px hairline dividers |
+| `--ff-border-strong` | `#3b3b47` | Vault frame borders and interactive outlines |
+| `--ff-ink` | `#fafafa` | Primary text (>= 16:1 on surfaces) |
+| `--ff-ink-secondary` | `#b8b8c4` | Body copy and labels (>= 9:1 on surfaces) |
+| `--ff-ink-muted` | `#8e8e9c` | Metadata and hints (>= 5.6:1 on raised surfaces; never dimmed with `opacity`) |
+| `--ff-primary-solid` | `#fafafa` | Primary monochrome button fill (paired with `#09090b` ink, >= 19:1) |
+| `--ff-teal` / `--ff-ok` | `#34d399` | Surgical emerald E2EE verification, focus rings, progress fill |
+| `--ff-teal-soft` | `#0a2417` | Verified E2EE badge surface (paired with `#86efac` ink) |
+| `--ff-amber` | `#fbbf24` | Burn-after-download & expiry warning accent |
+| `--ff-amber-soft` | `#261907` | Burn/expiry banner & badge surface (paired with `#fcd34d` ink) |
 | `--ff-crimson` | `#f87171` | Destructive / tamper / revoked text accent |
 | `--ff-crimson-solid` | `#b91c1c` | Destructive button fill (paired with `#ffffff` ink, >= 6.4:1) |
-| `--ff-crimson-soft` | `#2d0f15` | Tamper/error alert surface (paired with `#fca5a5` ink) |
-| `--ff-ok` | `#34d399` | Completed & integrity-verified accent |
-| `--ff-ok-soft` | `#0b281f` | Success badge surface (paired with `#6ee7b7` ink) |
+| `--ff-crimson-soft` | `#2a0e12` | Tamper/error alert surface (paired with `#fca5a5` ink) |
 
 ### Light Theme (`data-theme="light"`)
 
 | Token | Value | Role |
 | --- | --- | --- |
-| `--ff-bg` | `#f3f6fa` | Harbour ledger canvas |
-| `--ff-surface` | `#ffffff` | Primary bulkhead cards and Cargo Bay |
-| `--ff-surface-raised` | `#e8eff6` | Elevated bars, segmented controls, headers |
-| `--ff-well` | `#dfe8f2` | Recessed LCD readouts, code wells, inputs |
-| `--ff-border` | `#c2d1e0` | Structural hairline dividers |
-| `--ff-border-strong` | `#7c95b0` | Interactive borders and focused outlines |
-| `--ff-ink` | `#0c1724` | Primary text (>= 16:1 on white) |
-| `--ff-ink-secondary` | `#283b50` | Body copy and labels (>= 9.5:1 on white) |
-| `--ff-ink-muted` | `#475d75` | Metadata and hints (>= 5.4:1 on raised surfaces; never dimmed with `opacity`) |
-| `--ff-teal` | `#0c6e67` | Verified E2EE accents, focus rings, active borders |
-| `--ff-teal-solid` | `#0c6e67` | Primary tactile button fill (paired with `#ffffff` ink, >= 5.8:1) |
-| `--ff-teal-soft` | `#d8f3ef` | Verified E2EE badge surface (paired with `#09524d` ink) |
-| `--ff-amber` | `#92400e` | Burn-after-download & expiry text/icons |
-| `--ff-amber-soft` | `#fef3c7` | Burn/expiry badge surface (paired with `#78350f` ink) |
+| `--ff-bg` | `#fafafa` | Gallery paper canvas |
+| `--ff-surface` | `#ffffff` | Primary architectural vault frames and cards |
+| `--ff-surface-raised` | `#f2f2f5` | Docked policy bars, recessed headers, raised sections |
+| `--ff-well` | `#eaeaef` | Recessed LCD readouts, segmented tracks, code wells, inputs |
+| `--ff-border` | `#e0e0e7` | Structural 1px hairline dividers |
+| `--ff-border-strong` | `#b4b4c2` | Vault frame borders and interactive outlines |
+| `--ff-ink` | `#09090b` | Primary text (>= 16:1 on surfaces) |
+| `--ff-ink-secondary` | `#3b3b44` | Body copy and labels (>= 9.3:1 on surfaces) |
+| `--ff-ink-muted` | `#555562` | Metadata and hints (>= 6.1:1 on raised surfaces; never dimmed with `opacity`) |
+| `--ff-primary-solid` | `#09090b` | Primary monochrome button fill (paired with `#ffffff` ink, >= 19:1) |
+| `--ff-teal` / `--ff-ok` | `#046c4e` | Surgical emerald E2EE verification, focus rings, progress fill |
+| `--ff-teal-soft` | `#d1fae5` | Verified E2EE badge surface (paired with `#065f46` ink) |
+| `--ff-amber` | `#92400e` | Burn-after-download & expiry warning accent |
+| `--ff-amber-soft` | `#fef3c7` | Burn/expiry banner & badge surface (paired with `#78350f` ink) |
 | `--ff-crimson` | `#b91c1c` | Destructive / tamper / revoked text accent |
 | `--ff-crimson-solid` | `#b91c1c` | Destructive button fill (paired with `#ffffff` ink, >= 6.4:1) |
 | `--ff-crimson-soft` | `#fee2e2` | Tamper/error alert surface (paired with `#991b1b` ink) |
-| `--ff-ok` | `#046c4e` | Completed & integrity-verified accent |
-| `--ff-ok-soft` | `#d1fae5` | Success badge surface (paired with `#065f46` ink) |
 
 ## Breakpoints and Responsive Layout
 
@@ -69,17 +65,15 @@ Tailwind CSS 4 tokens live in `web/src/styles/theme.css`. Because `--*: initial`
 - `lg`: `64rem` (`1024px`)
 - `xl`: `80rem` (`1280px`)
 
-Every page must have zero horizontal overflow (`scrollWidth <= innerWidth`) from `375px` mobile through `1440px` desktop.
+Every page maintains zero horizontal overflow (`scrollWidth <= innerWidth`) from `375px` mobile through `1440px` desktop.
 
 ## Component Primitives (`web/src/styles/kit.css`)
 
-- **`.ff-card` / `.ff-card-raised`:** Tactile vault container with subtle inset top highlight and crisp 1px hull border.
-- **`.ff-bay`:** Encrypted Cargo Bay dropzone with idle, drag-active (`data-dragging="true"`), encrypting (`data-state="active"`), and error (`data-state="error"`) states.
-- **`.ff-btn` (`.ff-btn-primary`, `.ff-btn-secondary`, `.ff-btn-danger`, `.ff-btn-ghost`):** Tactile buttons with minimum `44px` touch target height, crisp press feedback, and visible 2px focus ring.
-- **`.ff-tag` (`.ff-tag-teal`, `.ff-tag-amber`, `.ff-tag-crimson`, `.ff-tag-ok`, `.ff-tag-neutral`):** Status pills for E2EE verification, burn policy, expiry countdowns, and tamper alerts.
-- **`.ff-lcd`:** Monospaced recessed telemetry readout (speeds, chunk indices, SHA-256 previews, 4-word BIP-39 codes).
-- **`.ff-meter` / `.ff-meter-fill`:** Deterministic chunk progress track using width utility classes or native `<progress>` (zero inline styles).
-- **`.ff-field` / `.ff-select`:** Recessed vault inputs with high-contrast borders and labels.
+- **`.ff-masthead` / `.ff-nav-link`:** Full-width single-row hairline masthead with borderless typographic links and compact right-aligned controls.
+- **`.ff-vault-frame`:** Primary architectural vault frame (`border-strong`, `rounded-2xl`, `overflow-hidden`) composing the Cargo Bay + docked policy bar, active telemetry deck, Share Card, and `/d/[id]` Recipient Vault.
+- **`.ff-bay` / `.ff-policy-dock` / `.ff-seg-track`:** 32px blueprint-grid Encrypted Cargo Bay paired with a recessed docked policy chamber holding segmented retention/download rockers (`ff-pill`) and passphrase control.
+- **`.ff-btn` (`.ff-btn-primary`, `.ff-btn-secondary`, `.ff-btn-danger`, `.ff-btn-ghost`):** High-contrast tactile buttons (`44px` minimum target height) with monochrome primary fill and crisp 2px focus outlines.
+- **`.ff-burn-banner` / `.ff-tag` / `.ff-lcd` / `.ff-meter`:** Full-width burn-after-download warnings, semantic status badges, recessed tabular readouts, and native `<progress>` meters.
 
 ## Generated Art & Icons (`pnpm art`)
 

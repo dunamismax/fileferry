@@ -34,40 +34,82 @@
 	{/if}
 
 	<section class="grid gap-4 md:grid-cols-3" aria-label="Plan comparison cards">
-		<article class="ff-card flex flex-col justify-between gap-5 p-5">
-			<div class="flex flex-col gap-3">
-				<div class="flex items-center justify-between gap-2">
-					<h2 class="text-lg font-semibold text-ink">{FREE_TIER_POLICY.name}</h2>
-					<span class="ff-tag ff-tag-teal">{FREE_TIER_POLICY.priceLabel}</span>
+		<article class="ff-card flex flex-col justify-between gap-6 p-6">
+			<div class="flex flex-col gap-4">
+				<div>
+					<p class="ff-lcd-label">FREE · NO SIGN-UP</p>
+					<div class="mt-2.5 flex items-baseline gap-2">
+						<h2 class="text-3xl font-semibold tracking-tight text-ink">
+							{FREE_TIER_POLICY.priceLabel}
+						</h2>
+						<span class="text-xs text-ink-muted">{FREE_TIER_POLICY.name}</span>
+					</div>
+					<p class="mt-1 font-mono text-xs text-ink-muted">{FREE_TIER_POLICY.subtitle}</p>
 				</div>
-				<p class="text-xs font-mono text-ink-muted">{FREE_TIER_POLICY.subtitle}</p>
-				<ul class="flex flex-col gap-2 text-sm text-ink-secondary">
-					<li>• Up to <strong>{FREE_TIER_POLICY.maxTransferLabel}</strong> per transfer</li>
-					<li>• Retention: <strong>{FREE_TIER_POLICY.retentionLabel}</strong></li>
-					<li>• Downloads: <strong>{FREE_TIER_POLICY.downloadsLabel}</strong></li>
-					<li>• Multi-file folders, streaming ZIP, passphrase &amp; on-device QR</li>
-					<li>• Zero account, zero email, zero tracking</li>
+				<ul class="flex flex-col gap-2.5 border-t border-border pt-4 text-sm text-ink-secondary">
+					<li class="flex items-start gap-2">
+						<span class="mt-0.5 shrink-0 text-teal"><Icon name="check" size="sm" /></span>
+						<span>Up to <strong>{FREE_TIER_POLICY.maxTransferLabel}</strong> per transfer</span>
+					</li>
+					<li class="flex items-start gap-2">
+						<span class="mt-0.5 shrink-0 text-teal"><Icon name="check" size="sm" /></span>
+						<span>Retention: <strong>{FREE_TIER_POLICY.retentionLabel}</strong></span>
+					</li>
+					<li class="flex items-start gap-2">
+						<span class="mt-0.5 shrink-0 text-teal"><Icon name="check" size="sm" /></span>
+						<span>Downloads: <strong>{FREE_TIER_POLICY.downloadsLabel}</strong></span>
+					</li>
+					<li class="flex items-start gap-2">
+						<span class="mt-0.5 shrink-0 text-teal"><Icon name="check" size="sm" /></span>
+						<span>Multi-file folders, streaming ZIP, passphrase &amp; on-device QR</span>
+					</li>
+					<li class="flex items-start gap-2">
+						<span class="mt-0.5 shrink-0 text-teal"><Icon name="check" size="sm" /></span>
+						<span>Zero account, zero email, zero tracking</span>
+					</li>
 				</ul>
 			</div>
-			<a href={resolve('/')} class="ff-btn ff-btn-primary w-full">
+			<a href={resolve('/')} class="ff-btn ff-btn-secondary w-full">
 				<Icon name="upload" size="sm" />
 				<span>Send free now</span>
 			</a>
 		</article>
 
-		<article class="ff-card flex flex-col justify-between gap-5 p-5">
-			<div class="flex flex-col gap-3">
-				<div class="flex items-center justify-between gap-2">
-					<h2 class="text-lg font-semibold text-ink">{PRO_TIER_POLICY.name}</h2>
-					<span class="ff-tag ff-tag-amber">{PRO_TIER_POLICY.priceLabel}</span>
+		<article class="ff-vault-frame flex flex-col justify-between gap-6 p-6">
+			<div class="flex flex-col gap-4">
+				<div>
+					<p class="font-mono text-xs font-semibold tracking-wider text-teal uppercase">
+						OPTIONAL · HOSTED PRO
+					</p>
+					<div class="mt-2.5 flex items-baseline gap-2">
+						<h2 class="text-3xl font-semibold tracking-tight text-ink">
+							{PRO_TIER_POLICY.priceLabel}
+						</h2>
+						<span class="text-xs text-ink-muted">{PRO_TIER_POLICY.name}</span>
+					</div>
+					<p class="mt-1 font-mono text-xs text-ink-muted">{PRO_TIER_POLICY.subtitle}</p>
 				</div>
-				<p class="text-xs font-mono text-ink-muted">{PRO_TIER_POLICY.subtitle}</p>
-				<ul class="flex flex-col gap-2 text-sm text-ink-secondary">
-					<li>• Up to <strong>{PRO_TIER_POLICY.maxTransferLabel}</strong> per transfer</li>
-					<li>• Retention: <strong>{PRO_TIER_POLICY.retentionLabel}</strong></li>
-					<li>• Downloads: <strong>{PRO_TIER_POLICY.downloadsLabel}</strong></li>
-					<li>• <strong>{PRO_TIER_POLICY.activeStorageQuotaLabel}</strong></li>
-					<li>• Cross-device zero-knowledge dashboard, early burn &amp; CLI API keys</li>
+				<ul class="flex flex-col gap-2.5 border-t border-border pt-4 text-sm text-ink-secondary">
+					<li class="flex items-start gap-2">
+						<span class="mt-0.5 shrink-0 text-teal"><Icon name="check" size="sm" /></span>
+						<span>Up to <strong>{PRO_TIER_POLICY.maxTransferLabel}</strong> per transfer</span>
+					</li>
+					<li class="flex items-start gap-2">
+						<span class="mt-0.5 shrink-0 text-teal"><Icon name="check" size="sm" /></span>
+						<span>Retention: <strong>{PRO_TIER_POLICY.retentionLabel}</strong></span>
+					</li>
+					<li class="flex items-start gap-2">
+						<span class="mt-0.5 shrink-0 text-teal"><Icon name="check" size="sm" /></span>
+						<span>Downloads: <strong>{PRO_TIER_POLICY.downloadsLabel}</strong></span>
+					</li>
+					<li class="flex items-start gap-2">
+						<span class="mt-0.5 shrink-0 text-teal"><Icon name="check" size="sm" /></span>
+						<span><strong>{PRO_TIER_POLICY.activeStorageQuotaLabel}</strong></span>
+					</li>
+					<li class="flex items-start gap-2">
+						<span class="mt-0.5 shrink-0 text-teal"><Icon name="check" size="sm" /></span>
+						<span>Cross-device zero-knowledge dashboard, early burn &amp; CLI API keys</span>
+					</li>
 				</ul>
 			</div>
 			{#if showStripeCta}
@@ -89,19 +131,39 @@
 			{/if}
 		</article>
 
-		<article class="ff-card flex flex-col justify-between gap-5 p-5">
-			<div class="flex flex-col gap-3">
-				<div class="flex items-center justify-between gap-2">
-					<h2 class="text-lg font-semibold text-ink">{SELFHOST_TIER_POLICY.name}</h2>
-					<span class="ff-tag ff-tag-ok">{SELFHOST_TIER_POLICY.priceLabel}</span>
+		<article class="ff-card flex flex-col justify-between gap-6 p-6">
+			<div class="flex flex-col gap-4">
+				<div>
+					<p class="ff-lcd-label">MIT LICENSED · FOREVER FREE</p>
+					<div class="mt-2.5 flex items-baseline gap-2">
+						<h2 class="text-3xl font-semibold tracking-tight text-ink">
+							{SELFHOST_TIER_POLICY.priceLabel}
+						</h2>
+						<span class="text-xs text-ink-muted">{SELFHOST_TIER_POLICY.name}</span>
+					</div>
+					<p class="mt-1 font-mono text-xs text-ink-muted">{SELFHOST_TIER_POLICY.subtitle}</p>
 				</div>
-				<p class="text-xs font-mono text-ink-muted">{SELFHOST_TIER_POLICY.subtitle}</p>
-				<ul class="flex flex-col gap-2 text-sm text-ink-secondary">
-					<li>• Size limit: <strong>{SELFHOST_TIER_POLICY.maxTransferLabel}</strong></li>
-					<li>• Retention: <strong>{SELFHOST_TIER_POLICY.retentionLabel}</strong></li>
-					<li>• Downloads: <strong>{SELFHOST_TIER_POLICY.downloadsLabel}</strong></li>
-					<li>• Storage: <strong>{SELFHOST_TIER_POLICY.storageLabel}</strong></li>
-					<li>• Zero paywalls, zero external auth/billing dependencies</li>
+				<ul class="flex flex-col gap-2.5 border-t border-border pt-4 text-sm text-ink-secondary">
+					<li class="flex items-start gap-2">
+						<span class="mt-0.5 shrink-0 text-teal"><Icon name="check" size="sm" /></span>
+						<span>Size limit: <strong>{SELFHOST_TIER_POLICY.maxTransferLabel}</strong></span>
+					</li>
+					<li class="flex items-start gap-2">
+						<span class="mt-0.5 shrink-0 text-teal"><Icon name="check" size="sm" /></span>
+						<span>Retention: <strong>{SELFHOST_TIER_POLICY.retentionLabel}</strong></span>
+					</li>
+					<li class="flex items-start gap-2">
+						<span class="mt-0.5 shrink-0 text-teal"><Icon name="check" size="sm" /></span>
+						<span>Downloads: <strong>{SELFHOST_TIER_POLICY.downloadsLabel}</strong></span>
+					</li>
+					<li class="flex items-start gap-2">
+						<span class="mt-0.5 shrink-0 text-teal"><Icon name="check" size="sm" /></span>
+						<span>Storage: <strong>{SELFHOST_TIER_POLICY.storageLabel}</strong></span>
+					</li>
+					<li class="flex items-start gap-2">
+						<span class="mt-0.5 shrink-0 text-teal"><Icon name="check" size="sm" /></span>
+						<span>Zero paywalls, zero external auth/billing dependencies</span>
+					</li>
 				</ul>
 			</div>
 			<a href={resolve('/self-host')} class="ff-btn ff-btn-secondary w-full">
@@ -115,7 +177,7 @@
 		<h2 class="text-lg font-semibold text-ink">Side-by-side comparison</h2>
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 		<div
-			class="overflow-x-auto rounded-md border border-border"
+			class="overflow-x-auto rounded-lg border border-border"
 			tabindex="0"
 			role="region"
 			aria-label="Plan feature comparison table"
@@ -123,48 +185,48 @@
 			<table class="w-full border-collapse text-left text-sm">
 				<thead class="border-b border-border bg-surface-raised font-mono text-xs text-ink-muted">
 					<tr>
-						<th class="px-3 py-2.5 font-semibold">Feature</th>
-						<th class="px-3 py-2.5 font-semibold">Free</th>
-						<th class="px-3 py-2.5 font-semibold">Pro ({PRO_TIER_POLICY.priceLabel})</th>
-						<th class="px-3 py-2.5 font-semibold">Self-Hosted (MIT)</th>
+						<th class="px-4 py-3 font-semibold">Feature</th>
+						<th class="px-4 py-3 font-semibold">Free</th>
+						<th class="px-4 py-3 font-semibold">Pro ({PRO_TIER_POLICY.priceLabel})</th>
+						<th class="px-4 py-3 font-semibold">Self-Hosted (MIT)</th>
 					</tr>
 				</thead>
 				<tbody class="divide-y divide-border bg-well text-ink-secondary">
 					<tr>
-						<th class="px-3 py-2.5 font-medium text-ink">Account required</th>
-						<td class="px-3 py-2.5">None</td>
-						<td class="px-3 py-2.5">Optional Google sign-in</td>
-						<td class="px-3 py-2.5">None</td>
+						<th class="px-4 py-3 font-medium text-ink">Account required</th>
+						<td class="px-4 py-3">None</td>
+						<td class="px-4 py-3">Optional Google sign-in</td>
+						<td class="px-4 py-3">None</td>
 					</tr>
 					<tr>
-						<th class="px-3 py-2.5 font-medium text-ink">Max transfer size</th>
-						<td class="px-3 py-2.5 font-mono">{FREE_TIER_POLICY.maxTransferLabel}</td>
-						<td class="px-3 py-2.5 font-mono">{PRO_TIER_POLICY.maxTransferLabel}</td>
-						<td class="px-3 py-2.5">Operator-configured</td>
+						<th class="px-4 py-3 font-medium text-ink">Max transfer size</th>
+						<td class="px-4 py-3 font-mono">{FREE_TIER_POLICY.maxTransferLabel}</td>
+						<td class="px-4 py-3 font-mono">{PRO_TIER_POLICY.maxTransferLabel}</td>
+						<td class="px-4 py-3">Operator-configured</td>
 					</tr>
 					<tr>
-						<th class="px-3 py-2.5 font-medium text-ink">Retention window</th>
-						<td class="px-3 py-2.5">{FREE_TIER_POLICY.retentionLabel}</td>
-						<td class="px-3 py-2.5">{PRO_TIER_POLICY.retentionLabel}</td>
-						<td class="px-3 py-2.5">Operator-configured</td>
+						<th class="px-4 py-3 font-medium text-ink">Retention window</th>
+						<td class="px-4 py-3">{FREE_TIER_POLICY.retentionLabel}</td>
+						<td class="px-4 py-3">{PRO_TIER_POLICY.retentionLabel}</td>
+						<td class="px-4 py-3">Operator-configured</td>
 					</tr>
 					<tr>
-						<th class="px-3 py-2.5 font-medium text-ink">Max downloads</th>
-						<td class="px-3 py-2.5">{FREE_TIER_POLICY.downloadsLabel}</td>
-						<td class="px-3 py-2.5">{PRO_TIER_POLICY.downloadsLabel}</td>
-						<td class="px-3 py-2.5">Operator-configured</td>
+						<th class="px-4 py-3 font-medium text-ink">Max downloads</th>
+						<td class="px-4 py-3">{FREE_TIER_POLICY.downloadsLabel}</td>
+						<td class="px-4 py-3">{PRO_TIER_POLICY.downloadsLabel}</td>
+						<td class="px-4 py-3">Operator-configured</td>
 					</tr>
 					<tr>
-						<th class="px-3 py-2.5 font-medium text-ink">Client-side AES-256-GCM</th>
-						<td class="px-3 py-2.5">Included</td>
-						<td class="px-3 py-2.5">Included</td>
-						<td class="px-3 py-2.5">Included</td>
+						<th class="px-4 py-3 font-medium text-ink">Client-side AES-256-GCM</th>
+						<td class="px-4 py-3">Included</td>
+						<td class="px-4 py-3">Included</td>
+						<td class="px-4 py-3">Included</td>
 					</tr>
 					<tr>
-						<th class="px-3 py-2.5 font-medium text-ink">Active storage quota</th>
-						<td class="px-3 py-2.5">Anonymous fair-use</td>
-						<td class="px-3 py-2.5 font-mono">{PRO_TIER_POLICY.activeStorageQuotaLabel}</td>
-						<td class="px-3 py-2.5">Your disk or bucket</td>
+						<th class="px-4 py-3 font-medium text-ink">Active storage quota</th>
+						<td class="px-4 py-3">Anonymous fair-use</td>
+						<td class="px-4 py-3 font-mono">{PRO_TIER_POLICY.activeStorageQuotaLabel}</td>
+						<td class="px-4 py-3">Your disk or bucket</td>
 					</tr>
 				</tbody>
 			</table>

@@ -133,12 +133,14 @@
 	}
 </script>
 
-<section class="ff-card flex flex-col gap-5 p-5 sm:p-6" aria-label="Encrypted transfer share card">
+<section class="ff-vault-frame" aria-label="Encrypted transfer share card">
 	<div class="sr-only" role="status" aria-live="polite" data-testid="share-live-region">
 		{copyAnnouncement}
 	</div>
 
-	<div class="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+	<div
+		class="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-surface-raised px-5 py-3.5 sm:px-6"
+	>
 		<div class="flex flex-wrap items-center gap-2">
 			{#if burned}
 				<span class="ff-tag ff-tag-crimson" data-testid="share-burned-badge">
@@ -148,11 +150,7 @@
 			{:else}
 				<span class="ff-tag ff-tag-ok">
 					<Icon name="check" size="sm" />
-					<span>Encrypted &amp; Ready</span>
-				</span>
-				<span class="ff-tag ff-tag-amber">
-					<Icon name="burn" size="sm" />
-					<span>{downloadPolicyLabel}</span>
+					<span>Sealed · {transfer.fileCount} {transfer.fileCount === 1 ? 'file' : 'files'}</span>
 				</span>
 				{#if transfer.requiresPassphrase}
 					<span class="ff-tag ff-tag-teal">
@@ -162,171 +160,190 @@
 				{/if}
 			{/if}
 		</div>
-		<span class="font-mono text-xs text-ink-muted">
-			{transfer.fileCount}
-			{transfer.fileCount === 1 ? 'file' : 'files'} ·
-			{formatBytes(transfer.totalSize)} · {burned ? 'Ciphertext wiped' : countdown.label}
-		</span>
+
+		<div class="flex flex-wrap items-center gap-2">
+			{#if !burned}
+				<span class="ff-tag ff-tag-amber">
+					<Icon name="burn" size="sm" />
+					<span>{downloadPolicyLabel}</span>
+				</span>
+			{/if}
+			<span class="font-mono text-xs text-ink-muted">
+				{formatBytes(transfer.totalSize)} · {burned ? 'Ciphertext wiped' : countdown.label}
+			</span>
+		</div>
 	</div>
 
-	{#if burned}
-		<div class="ff-alert ff-alert-crimson" role="status">
-			<Icon name="burn" size="sm" />
-			<div>
-				<strong>This transfer has been permanently destroyed.</strong> All encrypted chunks were wiped
-				from server storage and the link can no longer be downloaded.
-			</div>
-		</div>
-	{:else}
-		<div class="flex flex-col gap-3">
-			<div class="flex flex-wrap items-center justify-between gap-2">
-				<h2 class="text-base font-semibold text-ink">
-					{splitChannel
-						? 'Split-channel share (link & key separated)'
-						: 'Zero-knowledge share link'}
-				</h2>
-				<button
-					type="button"
-					class="ff-pill"
-					aria-pressed={splitChannel}
-					onclick={toggleSplitChannel}
-				>
-					<Icon name="key" size="sm" />
-					<span>Split-channel copy</span>
-				</button>
-			</div>
-
-			{#if !splitChannel}
-				<div class="ff-lcd break-all select-all" data-testid="completed-share-url">
-					{fullShareUrl}
+	<div class="flex flex-col gap-6 p-5 sm:p-6">
+		{#if burned}
+			<div class="ff-alert ff-alert-crimson" role="status">
+				<Icon name="burn" size="sm" />
+				<div>
+					<strong>This transfer has been permanently destroyed.</strong> All encrypted chunks were wiped
+					from server storage and the link can no longer be downloaded.
 				</div>
-				<div class="flex flex-wrap items-center gap-2.5">
-					<button
-						type="button"
-						class="ff-btn ff-btn-primary"
-						onclick={() => void copyText(fullShareUrl, 'full', 'Share link')}
-					>
-						<Icon name={copiedField === 'full' ? 'check' : 'copy'} size="sm" />
-						<span>{copiedField === 'full' ? 'Copied link' : 'Copy link'}</span>
-					</button>
-					{#if canWebShare}
+			</div>
+		{:else}
+			<div class={showQr ? 'grid gap-6 md:grid-cols-12 md:items-start' : 'flex flex-col gap-5'}>
+				<div class={showQr ? 'flex flex-col gap-4 md:col-span-8' : 'flex flex-col gap-4'}>
+					<div class="flex flex-wrap items-start justify-between gap-2">
+						<div>
+							<h1 class="text-xl font-semibold tracking-tight text-ink">
+								{splitChannel ? 'Split-channel share' : 'Transfer ready to share'}
+							</h1>
+							<p class="mt-1 text-xs text-ink-muted">
+								The decryption key after <code class="font-mono">#k=</code> exists only on this screen.
+							</p>
+						</div>
 						<button
 							type="button"
-							class="ff-btn ff-btn-secondary"
-							onclick={() => void handleNativeShare()}
+							class="ff-btn ff-btn-secondary min-h-9 px-3 py-1.5 font-mono text-xs"
+							aria-pressed={splitChannel}
+							onclick={toggleSplitChannel}
 						>
-							Share…
+							<Icon name="key" size="sm" />
+							<span>Split-channel copy</span>
 						</button>
+					</div>
+
+					{#if !splitChannel}
+						<div class="ff-lcd break-all select-all" data-testid="completed-share-url">
+							{fullShareUrl}
+						</div>
+						<div class="flex flex-wrap items-center gap-2.5">
+							<button
+								type="button"
+								class="ff-btn ff-btn-primary"
+								onclick={() => void copyText(fullShareUrl, 'full', 'Share link')}
+							>
+								<Icon name={copiedField === 'full' ? 'check' : 'copy'} size="sm" />
+								<span>{copiedField === 'full' ? 'Copied link' : 'Copy link'}</span>
+							</button>
+							{#if canWebShare}
+								<button
+									type="button"
+									class="ff-btn ff-btn-secondary"
+									onclick={() => void handleNativeShare()}
+								>
+									Share…
+								</button>
+							{/if}
+							<button
+								type="button"
+								class="ff-btn ff-btn-ghost"
+								aria-expanded={showQr}
+								onclick={() => {
+									showQr = !showQr;
+								}}
+							>
+								<Icon name="qr" size="sm" />
+								<span>{showQr ? 'Hide QR' : 'Show QR'}</span>
+							</button>
+						</div>
+					{:else}
+						<p class="text-xs leading-relaxed text-ink-secondary">
+							Send the transfer link over one channel (such as email) and the decryption key over a
+							separate channel (such as Signal, SMS, or voice).
+						</p>
+
+						<div class="flex flex-col gap-1.5">
+							<span class="ff-lcd-label">1. Transfer link (no key)</span>
+							<div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+								<div class="ff-lcd flex-1 break-all select-all" data-testid="split-link-url">
+									{baseUrl}
+								</div>
+								<button
+									type="button"
+									class="ff-btn ff-btn-secondary shrink-0"
+									onclick={() => void copyText(baseUrl, 'link', 'Transfer link')}
+								>
+									<Icon name={copiedField === 'link' ? 'check' : 'copy'} size="sm" />
+									<span>{copiedField === 'link' ? 'Copied' : 'Copy link only'}</span>
+								</button>
+							</div>
+						</div>
+
+						<div class="flex flex-col gap-1.5">
+							<span class="ff-lcd-label">2. Decryption key (#k= secret)</span>
+							<div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+								<div class="ff-lcd flex-1 break-all select-all" data-testid="split-key-secret">
+									{transfer.shareSecret}
+								</div>
+								<button
+									type="button"
+									class="ff-btn ff-btn-primary shrink-0"
+									onclick={() => void copyText(transfer.shareSecret, 'key', 'Decryption key')}
+								>
+									<Icon name={copiedField === 'key' ? 'check' : 'copy'} size="sm" />
+									<span>{copiedField === 'key' ? 'Copied' : 'Copy key only'}</span>
+								</button>
+							</div>
+						</div>
 					{/if}
-					<button
-						type="button"
-						class="ff-btn ff-btn-ghost"
-						aria-expanded={showQr}
-						onclick={() => {
-							showQr = !showQr;
-						}}
+
+					<div
+						class="flex flex-col gap-2 rounded-lg border border-border bg-well p-3.5 sm:flex-row sm:items-center sm:justify-between"
 					>
-						<Icon name="qr" size="sm" />
-						<span>{showQr ? 'Hide QR' : 'Show QR'}</span>
-					</button>
-				</div>
-			{:else}
-				<p class="text-sm text-ink-secondary">
-					Send the transfer link over one channel (such as email) and the decryption key over a
-					separate channel (such as Signal, SMS, or voice).
-				</p>
-
-				<div class="flex flex-col gap-1.5">
-					<span class="ff-lcd-label">1. Transfer link (no key)</span>
-					<div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-						<div class="ff-lcd flex-1 break-all select-all" data-testid="split-link-url">
-							{baseUrl}
+						<div>
+							<p class="ff-lcd-label">4-word verification fingerprint</p>
+							<p
+								class="mt-0.5 font-mono text-sm font-semibold tracking-wide text-ink"
+								data-testid="verify-code"
+							>
+								{transfer.verifyWords.join(' · ')}
+							</p>
 						</div>
-						<button
-							type="button"
-							class="ff-btn ff-btn-secondary shrink-0"
-							onclick={() => void copyText(baseUrl, 'link', 'Transfer link')}
-						>
-							<Icon name={copiedField === 'link' ? 'check' : 'copy'} size="sm" />
-							<span>{copiedField === 'link' ? 'Copied' : 'Copy link only'}</span>
-						</button>
+						<p class="max-w-xs text-xs text-ink-muted">
+							Match these four BIP-39 words out of band with your recipient{transfer.requiresPassphrase
+								? ' to confirm key & passphrase'
+								: ''}.
+						</p>
 					</div>
 				</div>
 
-				<div class="flex flex-col gap-1.5">
-					<span class="ff-lcd-label">2. Decryption key (#k= secret)</span>
-					<div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-						<div class="ff-lcd flex-1 break-all select-all" data-testid="split-key-secret">
-							{transfer.shareSecret}
+				{#if showQr}
+					<div
+						class="flex flex-col items-center gap-3 rounded-xl border border-border bg-surface-raised p-4 text-center md:col-span-4"
+					>
+						<div class="flex w-full items-center justify-between gap-2 text-xs">
+							<span class="font-semibold text-ink">On-device QR</span>
+							<span class="font-mono text-ink-muted">
+								{includeKeyInQr ? 'With #k=' : 'Link only'}
+							</span>
 						</div>
-						<button
-							type="button"
-							class="ff-btn ff-btn-primary shrink-0"
-							onclick={() => void copyText(transfer.shareSecret, 'key', 'Decryption key')}
-						>
-							<Icon name={copiedField === 'key' ? 'check' : 'copy'} size="sm" />
-							<span>{copiedField === 'key' ? 'Copied' : 'Copy key only'}</span>
-						</button>
+						<div class="ff-qr-frame" data-testid="share-qr-frame">
+							<svg
+								class="ff-qr-svg"
+								viewBox={`0 0 ${qrSvg.size} ${qrSvg.size}`}
+								role="img"
+								aria-label={includeKeyInQr
+									? 'QR code for encrypted transfer link including decryption key'
+									: 'QR code for encrypted transfer link without decryption key'}
+								shape-rendering="crispEdges"
+							>
+								<path d={qrSvg.path} fill="currentColor" />
+							</svg>
+						</div>
+						<label class="flex cursor-pointer items-center gap-2 text-xs text-ink-secondary">
+							<input type="checkbox" class="h-4 w-4 accent-teal" bind:checked={includeKeyInQr} />
+							<span>Include #k= key in QR</span>
+						</label>
 					</div>
-				</div>
-			{/if}
-		</div>
-
-		<div class="grid gap-4 border-t border-border pt-4 md:grid-cols-2">
-			<div class="flex flex-col gap-3 rounded-lg border border-border bg-surface-raised p-4">
-				<div class="flex items-center gap-2">
-					<Icon name="shield" size="sm" />
-					<h3 class="text-sm font-semibold text-ink">4-word verification fingerprint</h3>
-				</div>
-				<div class="ff-lcd text-center font-semibold tracking-wide" data-testid="verify-code">
-					{transfer.verifyWords.join(' · ')}
-				</div>
-				<p class="text-xs text-ink-secondary">
-					Compare these four BIP-39 words out of band with your recipient to confirm the transfer
-					ID, key{transfer.requiresPassphrase ? ', and passphrase' : ''} match without revealing the secret.
-				</p>
+				{/if}
 			</div>
+		{/if}
 
-			{#if showQr}
-				<div
-					class="flex flex-col items-center gap-3 rounded-lg border border-border bg-surface-raised p-4"
-				>
-					<div class="flex w-full items-center justify-between gap-2">
-						<span class="text-sm font-semibold text-ink">On-device QR code</span>
-						<span class="font-mono text-xs text-ink-muted">
-							{includeKeyInQr ? 'Includes #k=' : 'Link only'}
-						</span>
-					</div>
-					<div class="ff-qr-frame" data-testid="share-qr-frame">
-						<svg
-							class="ff-qr-svg"
-							viewBox={`0 0 ${qrSvg.size} ${qrSvg.size}`}
-							role="img"
-							aria-label={includeKeyInQr
-								? 'QR code for encrypted transfer link including decryption key'
-								: 'QR code for encrypted transfer link without decryption key'}
-							shape-rendering="crispEdges"
-						>
-							<path d={qrSvg.path} fill="currentColor" />
-						</svg>
-					</div>
-					<label class="flex cursor-pointer items-center gap-2 text-xs text-ink-secondary">
-						<input type="checkbox" class="h-4 w-4 accent-teal" bind:checked={includeKeyInQr} />
-						<span>Include decryption key (#k=) in QR code</span>
-					</label>
-				</div>
-			{/if}
-		</div>
-	{/if}
+		{#if burnError}
+			<div class="ff-alert ff-alert-crimson" role="alert">
+				<Icon name="warning" size="sm" />
+				<span>{burnError}</span>
+			</div>
+		{/if}
+	</div>
 
-	{#if burnError}
-		<div class="ff-alert ff-alert-crimson" role="alert">
-			<Icon name="warning" size="sm" />
-			<span>{burnError}</span>
-		</div>
-	{/if}
-
-	<div class="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+	<div
+		class="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-surface-raised px-5 py-3.5 sm:px-6"
+	>
 		<div class="flex flex-wrap items-center gap-2" role="group" aria-label="Burn transfer controls">
 			{#if !burned}
 				{#if !confirmBurn}

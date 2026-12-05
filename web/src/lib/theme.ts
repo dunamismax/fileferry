@@ -3,8 +3,8 @@ export type Theme = 'dark' | 'light';
 export const THEME_STORAGE_KEY = 'ff-theme';
 
 const THEME_COLOR: Record<Theme, string> = {
-	dark: '#080c12',
-	light: '#f3f6fa'
+	dark: '#09090b',
+	light: '#fafafa'
 };
 
 export function readTheme(): Theme {

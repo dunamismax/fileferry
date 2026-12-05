@@ -21,7 +21,7 @@
 </script>
 
 <svelte:head>
-	<title>FileFerry Tactile Vault — Design Kit</title>
+	<title>FileFerry Swiss Editorial Vault — Design Kit</title>
 	<meta name="robots" content="noindex, nofollow" />
 </svelte:head>
 
@@ -29,10 +29,13 @@
 	<header class="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-6">
 		<div class="flex items-center gap-3">
 			<span class="ff-mark">
-				<Icon name="ferry" size="md" />
+				<Icon name="ferry" size="sm" />
+				<span class="ff-mark-dot" aria-hidden="true"></span>
 			</span>
 			<div>
-				<h1 class="text-2xl font-semibold tracking-tight text-ink">Tactile Vault Design Kit</h1>
+				<h1 class="text-2xl font-semibold tracking-tight text-ink">
+					Swiss Editorial Vault Design Kit
+				</h1>
 				<p class="text-sm text-ink-muted">
 					Unlinked style reference · Dark (default) &amp; Light · WCAG 2.2 AA
 				</p>
@@ -83,9 +86,9 @@
 				<!-- Cargo Bay states -->
 				<div class="flex flex-col gap-3">
 					<h3 class="ff-lcd-label">Cargo Bay states</h3>
-					<div class="ff-bay">
-						<span class="ff-mark">
-							<Icon name="upload" size="lg" />
+					<div class="ff-bay ff-bay-standalone">
+						<span class="ff-bay-icon">
+							<Icon name="upload" size="md" />
 						</span>
 						<p class="text-base font-semibold text-ink">Drop files or a folder into the vault</p>
 						<p class="text-sm text-ink-secondary">
@@ -93,11 +96,11 @@
 						</p>
 					</div>
 					<div class="grid gap-3 sm:grid-cols-2">
-						<div class="ff-bay min-h-0 p-4" data-state="active">
+						<div class="ff-bay ff-bay-standalone min-h-0 p-4" data-state="active">
 							<Icon name="shield" size="md" class="text-teal" />
 							<p class="text-sm font-semibold text-teal-soft-ink">Release to seal cargo</p>
 						</div>
-						<div class="ff-bay min-h-0 p-4" data-state="error">
+						<div class="ff-bay ff-bay-standalone min-h-0 p-4" data-state="error">
 							<Icon name="warning" size="md" class="text-crimson" />
 							<p class="text-sm font-semibold text-crimson-soft-ink">Integrity check failed</p>
 						</div>

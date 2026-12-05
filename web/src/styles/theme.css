@@ -1,5 +1,5 @@
 /*
- * FileFerry Tactile Vault theme tokens (Dark default + Light counterpart).
+ * FileFerry Swiss Editorial Vault theme tokens (Dark default + Light counterpart).
  *
  * Tailwind CSS 4 resets defaults via `--*: initial`, so responsive breakpoints
  * MUST be explicitly redeclared below and asserted by `theme.spec.ts`
@@ -40,15 +40,16 @@
 	--text-2xl: 1.5rem;
 	--text-2xl--line-height: 1.95rem;
 	--text-3xl: 1.875rem;
-	--text-3xl--line-height: 2.25rem;
-	--text-4xl: 2.25rem;
-	--text-4xl--line-height: 2.6rem;
+	--text-3xl--line-height: 2.2rem;
+	--text-4xl: 2.5rem;
+	--text-4xl--line-height: 2.7rem;
 
 	/* Radii. */
 	--radius-sm: 0.375rem;
-	--radius-md: 0.625rem;
-	--radius-lg: 0.875rem;
-	--radius-xl: 1.125rem;
+	--radius-md: 0.5rem;
+	--radius-lg: 0.75rem;
+	--radius-xl: 1rem;
+	--radius-2xl: 1.125rem;
 	--radius-full: 9999px;
 
 	/* Container widths. */
@@ -75,6 +76,9 @@
 	--color-ink-secondary: var(--ff-ink-secondary);
 	--color-ink-muted: var(--ff-ink-muted);
 
+	--color-primary-solid: var(--ff-primary-solid);
+	--color-primary-on-solid: var(--ff-primary-on-solid);
+
 	--color-teal: var(--ff-teal);
 	--color-teal-solid: var(--ff-teal-solid);
 	--color-teal-on-solid: var(--ff-teal-on-solid);
@@ -100,64 +104,74 @@
 [data-theme='dark'] {
 	color-scheme: dark;
 
-	--ff-bg: #080c12;
-	--ff-surface: #0f1621;
-	--ff-surface-raised: #162030;
-	--ff-well: #090e15;
-	--ff-border: #243247;
-	--ff-border-strong: #3a5070;
+	--ff-bg: #09090b;
+	--ff-surface: #111114;
+	--ff-surface-raised: #18181d;
+	--ff-well: #050507;
+	--ff-border: #24242b;
+	--ff-border-strong: #3b3b47;
 
-	--ff-ink: #eef4fa;
-	--ff-ink-secondary: #b4c5d8;
-	--ff-ink-muted: #8ca2bc;
+	--ff-ink: #fafafa;
+	--ff-ink-secondary: #b8b8c4;
+	--ff-ink-muted: #8e8e9c;
 
-	--ff-teal: #2dd4bf;
-	--ff-teal-solid: #2dd4bf;
-	--ff-teal-solid-hover: #5eead4;
-	--ff-teal-on-solid: #041517;
-	--ff-teal-soft: #0d2a2d;
-	--ff-teal-soft-ink: #5eead4;
+	--ff-primary-solid: #fafafa;
+	--ff-primary-solid-hover: #e4e4e7;
+	--ff-primary-on-solid: #09090b;
+
+	--ff-teal: #34d399;
+	--ff-teal-solid: #34d399;
+	--ff-teal-solid-hover: #6ee7b7;
+	--ff-teal-on-solid: #051c12;
+	--ff-teal-soft: #0a2417;
+	--ff-teal-soft-ink: #86efac;
 
 	--ff-amber: #fbbf24;
-	--ff-amber-soft: #2a1d08;
+	--ff-amber-soft: #261907;
 	--ff-amber-soft-ink: #fcd34d;
 
 	--ff-crimson: #f87171;
 	--ff-crimson-solid: #b91c1c;
 	--ff-crimson-solid-hover: #dc2626;
 	--ff-crimson-on-solid: #ffffff;
-	--ff-crimson-soft: #2d0f15;
+	--ff-crimson-soft: #2a0e12;
 	--ff-crimson-soft-ink: #fca5a5;
 
 	--ff-ok: #34d399;
-	--ff-ok-soft: #0b281f;
-	--ff-ok-soft-ink: #6ee7b7;
+	--ff-ok-soft: #0a2417;
+	--ff-ok-soft-ink: #86efac;
 
-	--ff-shadow-card: 0 1px 0 0 rgb(255 255 255 / 0.04) inset, 0 12px 32px -18px rgb(0 0 0 / 0.75);
-	--ff-shadow-well: 0 2px 6px 0 rgb(0 0 0 / 0.45) inset;
-	--ff-bay-grid: radial-gradient(circle at 1px 1px, rgb(140 162 188 / 0.14) 1px, transparent 0);
+	--ff-shadow-card: 0 1px 0 0 rgb(255 255 255 / 0.03) inset, 0 24px 60px -30px rgb(0 0 0 / 0.85);
+	--ff-shadow-well: 0 1px 3px 0 rgb(0 0 0 / 0.5) inset;
+	--ff-bay-grid:
+		linear-gradient(to right, rgb(255 255 255 / 0.038) 1px, transparent 1px),
+		linear-gradient(to bottom, rgb(255 255 255 / 0.038) 1px, transparent 1px);
 }
 
 [data-theme='light'] {
 	color-scheme: light;
 
-	--ff-bg: #f3f6fa;
+	--ff-bg: #fafafa;
 	--ff-surface: #ffffff;
-	--ff-surface-raised: #e8eff6;
-	--ff-well: #dfe8f2;
-	--ff-border: #c2d1e0;
-	--ff-border-strong: #7c95b0;
+	--ff-surface-raised: #f2f2f5;
+	--ff-well: #eaeaef;
+	--ff-border: #e0e0e7;
+	--ff-border-strong: #b4b4c2;
 
-	--ff-ink: #0c1724;
-	--ff-ink-secondary: #283b50;
-	--ff-ink-muted: #475d75;
+	--ff-ink: #09090b;
+	--ff-ink-secondary: #3b3b44;
+	--ff-ink-muted: #555562;
 
-	--ff-teal: #0c6e67;
-	--ff-teal-solid: #0c6e67;
-	--ff-teal-solid-hover: #095953;
+	--ff-primary-solid: #09090b;
+	--ff-primary-solid-hover: #27272a;
+	--ff-primary-on-solid: #ffffff;
+
+	--ff-teal: #046c4e;
+	--ff-teal-solid: #046c4e;
+	--ff-teal-solid-hover: #03543f;
 	--ff-teal-on-solid: #ffffff;
-	--ff-teal-soft: #d8f3ef;
-	--ff-teal-soft-ink: #09524d;
+	--ff-teal-soft: #d1fae5;
+	--ff-teal-soft-ink: #065f46;
 
 	--ff-amber: #92400e;
 	--ff-amber-soft: #fef3c7;
@@ -174,7 +188,9 @@
 	--ff-ok-soft: #d1fae5;
 	--ff-ok-soft-ink: #065f46;
 
-	--ff-shadow-card: 0 1px 0 0 rgb(255 255 255 / 0.9) inset, 0 10px 26px -18px rgb(12 23 36 / 0.18);
-	--ff-shadow-well: 0 1px 4px 0 rgb(12 23 36 / 0.08) inset;
-	--ff-bay-grid: radial-gradient(circle at 1px 1px, rgb(71 93 117 / 0.16) 1px, transparent 0);
+	--ff-shadow-card: 0 1px 2px 0 rgb(9 9 11 / 0.04), 0 20px 50px -28px rgb(9 9 11 / 0.14);
+	--ff-shadow-well: 0 1px 2px 0 rgb(9 9 11 / 0.05) inset;
+	--ff-bay-grid:
+		linear-gradient(to right, rgb(9 9 11 / 0.045) 1px, transparent 1px),
+		linear-gradient(to bottom, rgb(9 9 11 / 0.045) 1px, transparent 1px);
 }
